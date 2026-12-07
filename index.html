@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Chore Studio" />
   <meta id="meta-theme-color" name="theme-color" content="#8b5cf6" />
-  <link id="dynamic-manifest-link" rel="manifest" href="" />
-  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
-  <title>Emma's Chore Studio</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="./icon.png" />
+  <title>Chore Studio</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Phosphor Icons -->
@@ -167,7 +167,7 @@
       <div class="flex items-center gap-3 min-w-0">
         <div id="header-emoji" class="w-11 h-11 rounded-2xl accent-soft-bg flex items-center justify-center text-2xl shrink-0">✨</div>
         <div class="min-w-0">
-          <h1 id="header-title" class="font-extrabold text-base sm:text-lg leading-tight truncate">Emma's Chore Studio</h1>
+          <h1 id="header-title" class="font-extrabold text-base sm:text-lg leading-tight truncate">Chore Studio</h1>
           <p id="live-clock-header" class="text-xs muted-text truncate">Loading time...</p>
         </div>
       </div>
@@ -962,7 +962,7 @@
           maxTimerHours: 3
         },
         style: {
-          appTitle: "Emma's Chore Studio",
+          appTitle: "Chore Studio",
           appEmoji: '✨',
           goalName: 'Savings Goal',
           goalAmount: 100,
@@ -1872,7 +1872,7 @@
         patEl.className = st.pattern && st.pattern !== 'none' ? st.pattern : '';
       }
 
-      const titleText = st.appTitle || "Emma's Chore Studio";
+      const titleText = st.appTitle || "Chore Studio";
       const emojiText = st.appEmoji || '✨';
       document.title = titleText;
       const hTitle = document.getElementById('header-title');
@@ -1906,7 +1906,7 @@
     function updateStandalonePwaMeta() {
       try {
         const st = appState.style || {};
-        const title = st.appTitle || "Emma's Chore Studio";
+        const title = st.appTitle || "Chore Studio";
         const emoji = st.appEmoji || '✨';
         const accent = st.accent || '#8b5cf6';
 
@@ -1930,20 +1930,6 @@
 
         const appleIcon = document.getElementById('dynamic-apple-icon');
         if (appleIcon) appleIcon.setAttribute('href', iconDataUrl);
-
-        const manifestObj = {
-          name: title,
-          short_name: title.slice(0, 16),
-          start_url: window.location.href,
-          display: 'standalone',
-          background_color: '#f5f3ff',
-          theme_color: accent,
-          icons: [{ src: iconDataUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }]
-        };
-        const manifestLink = document.getElementById('dynamic-manifest-link');
-        if (manifestLink) {
-          manifestLink.setAttribute('href', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj)));
-        }
       } catch (err) {}
     }
 
@@ -1962,7 +1948,7 @@
     }
 
     function updatePersonalizationLive() {
-      appState.style.appTitle = document.getElementById('studio-app-title')?.value || "Emma's Chore Studio";
+      appState.style.appTitle = document.getElementById('studio-app-title')?.value || "Chore Studio";
       appState.style.appEmoji = document.getElementById('studio-app-emoji')?.value || '✨';
       appState.style.goalName = document.getElementById('studio-goal-name')?.value || 'Savings Goal';
       appState.style.goalAmount = Math.max(1, Number(document.getElementById('studio-goal-amount')?.value || 100));
