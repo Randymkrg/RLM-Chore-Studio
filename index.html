@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Chore Studio" />
+  <meta id="meta-theme-color" name="theme-color" content="#8b5cf6" />
+  <link id="dynamic-manifest-link" rel="manifest" href="" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
+  <title>Emma's Chore Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&family=Quicksand:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --accent: #8b5cf6;
+      --accent-soft: rgba(139, 92, 246, 0.16);
+      --card-rgb: 255, 255, 255;
+      --card-opacity: 0.82;
+      --card-blur: 16px;
+      --text-main: #1e1b4b;
+      --text-muted: #64748b;
+      --border-tint: rgba(255, 255, 255, 0.65);
+      --font-active: 'Nunito', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-active);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    #app-bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 50%, #fce7f3 100%);
+      transition: background 0.3s ease;
+    }
+
+    #app-pattern-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.35;
+    }
+
+    .pattern-dots {
+      background-image: radial-gradient(rgba(100, 116, 139, 0.35) 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+
+    .pattern-grid {
+      background-image:
+        linear-gradient(to right, rgba(100, 116, 139, 0.2) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(100, 116, 139, 0.2) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .pattern-stripes {
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(100, 116, 139, 0.14),
+        rgba(100, 116, 139, 0.14) 10px,
+        transparent 10px,
+        transparent 20px
+      );
+    }
+
+    .glass-card {
+      background: rgba(var(--card-rgb), var(--card-opacity));
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      border: 1px solid var(--border-tint);
+      box-shadow: 0 10px 30px -10px rgba(30, 27, 75, 0.12);
+    }
+
+    .styled-input {
+      background: rgba(var(--card-rgb), 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: var(--text-main);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .styled-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .accent-bg {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .accent-soft-bg {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .accent-text {
+      color: var(--accent);
+    }
+
+    .muted-text {
+      color: var(--text-muted);
+    }
+
+    .timer-running-ring {
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.32);
+      border-color: rgba(16, 185, 129, 0.65) !important;
+    }
+
+    .timer-paused-ring {
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.32);
+      border-color: rgba(245, 158, 11, 0.65) !important;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    body.keyboard-active #bottom-nav {
+      display: none;
+    }
+
+    body.keyboard-active #keyboard-dismiss-bar {
+      display: flex;
+    }
+  </style>
+</head>
+<body class="pb-28 sm:pb-24">
+  <!-- Background & Pattern Layers -->
+  <div id="app-bg-layer"></div>
+  <div id="app-pattern-layer"></div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md space-y-2 pointer-events-none"></div>
+
+  <!-- Main Container -->
+  <div class="max-w-2xl mx-auto px-3 sm:px-4 pt-3 sm:pt-5 space-y-4">
+
+    <!-- Top Header -->
+    <header class="glass-card rounded-3xl p-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="header-emoji" class="w-11 h-11 rounded-2xl accent-soft-bg flex items-center justify-center text-2xl shrink-0">✨</div>
+        <div class="min-w-0">
+          <h1 id="header-title" class="font-extrabold text-base sm:text-lg leading-tight truncate">Emma's Chore Studio</h1>
+          <p id="live-clock-header" class="text-xs muted-text truncate">Loading time...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="header-sync-btn" type="button" onclick="manualSyncNow()" title="Sync with Google Sheets" class="hidden p-2.5 rounded-2xl styled-input hover:opacity-85 transition">
+          <i id="header-sync-icon" class="ph-bold ph-arrows-clockwise text-base"></i>
+        </button>
+        <div class="px-3 py-1.5 rounded-2xl accent-soft-bg text-right">
+          <div class="text-[10px] font-bold uppercase tracking-wider opacity-80">Unpaid</div>
+          <div id="header-unpaid-amount" class="text-sm sm:text-base font-extrabold leading-tight">$0.00</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: TRACK                                              -->
+    <!-- ========================================================= -->
+    <section id="tab-track" class="space-y-4">
+      <!-- Goal Progress Card -->
+      <div class="glass-card rounded-3xl p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+          <span id="goal-label-display" class="truncate">Savings Goal</span>
+          <span id="goal-numbers-display" class="accent-text shrink-0">$0.00 / $100.00</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-black/10 overflow-hidden">
+          <div id="goal-progress-fill" class="h-full rounded-full accent-bg transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-[11px] muted-text">
+          <span id="goal-status-msg">Start a chore to build your goal!</span>
+          <span id="sync-status-badge" class="font-semibold">Local Device</span>
+        </div>
+      </div>
+
+      <!-- Worker & Chore Selection Card -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="select-worker" class="text-xs font-bold uppercase tracking-wider muted-text">Worker</label>
+            <select id="select-worker" onchange="handleWorkerOrTaskChange()" class="w-full rounded-2xl px-3.5 py-3 text-sm font-bold styled-input"></select>
+          </div>
+          <div class="space-y-1">
+            <label for="select-task" class="text-xs font-bold uppercase tracking-wider muted-text">Chore / Task</label>
+            <select id="select-task" onchange="handleWorkerOrTaskChange()" class="w-full rounded-2xl px-3.5 py-3 text-sm font-bold styled-input"></select>
+          </div>
+        </div>
+
+        <div id="selected-rate-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full accent-soft-bg text-xs font-bold max-w-full">
+          <i class="ph-fill ph-coins shrink-0"></i>
+          <span class="truncate">$15.00/hr • Nearest minute</span>
+        </div>
+
+        <!-- Hourly Mode Switcher -->
+        <div id="hourly-mode-switcher" class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-black/5">
+          <button id="mode-btn-timer" type="button" onclick="setTrackMode('timer')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold accent-bg transition">
+            <i class="ph-bold ph-timer mr-1"></i>Live Timer
+          </button>
+          <button id="mode-btn-manual" type="button" onclick="setTrackMode('manual')" class="py-2.5 rounded-xl text-xs sm:text-sm font-bold muted-text transition">
+            <i class="ph-bold ph-pencil-simple mr-1"></i>Manual Entry
+          </button>
+        </div>
+
+        <!-- LIVE STOPWATCH VIEW -->
+        <div id="track-view-timer" class="space-y-3.5">
+          <!-- Long Timer Warning -->
+          <div id="long-timer-banner" class="hidden p-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-xs font-bold text-amber-800 flex items-center justify-between gap-2">
+            <span><i class="ph-fill ph-warning mr-1"></i>Timer has been running a long time! Forgot to stop?</span>
+            <button type="button" onclick="openAdjustMinutesBox()" class="px-2.5 py-1 rounded-xl bg-amber-600 text-white shrink-0">Adjust</button>
+          </div>
+
+          <!-- Timer Display Box -->
+          <div id="timer-display-box" class="rounded-3xl p-5 text-center styled-input space-y-2 transition-all">
+            <div id="timer-status-text" class="text-xs font-bold uppercase tracking-widest muted-text">Ready to Start</div>
+            <div id="stopwatch-digits" class="text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums">00:00:00</div>
+            <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
+              <span class="px-2.5 py-1 rounded-full bg-black/5">Billable: <span id="live-rounded-mins">0 min</span></span>
+              <span class="px-2.5 py-1 rounded-full accent-soft-bg">Est. Pay: <span id="live-earned-preview">$0.00</span></span>
+            </div>
+            <div id="timer-meta-timestamps" class="text-[11px] muted-text">Auto-stamps date &amp; start time</div>
+            <div id="timer-break-info" class="hidden text-[11px] font-bold text-amber-600">
+              Break time paused (unbilled): <span id="timer-break-minutes">0m 0s</span>
+            </div>
+          </div>
+
+          <!-- Timer Action Buttons -->
+          <div class="space-y-2">
+            <button id="btn-start-timer" type="button" onclick="startStopwatch()" class="w-full py-4 rounded-2xl accent-bg font-extrabold text-base shadow-lg hover:opacity-95 active:scale-[0.99] transition flex items-center justify-center gap-2">
+              <i class="ph-fill ph-play text-xl"></i> Start Chore Timer
+            </button>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="btn-pause-timer" type="button" onclick="pauseStopwatch()" class="hidden py-3.5 rounded-2xl bg-amber-500 text-white font-extrabold text-sm shadow hover:opacity-95 transition items-center justify-center gap-1.5">
+                <i class="ph-fill ph-pause text-lg"></i> Pause Break
+              </button>
+              <button id="btn-resume-timer" type="button" onclick="resumeStopwatch()" class="hidden py-3.5 rounded-2xl accent-bg font-extrabold text-sm shadow hover:opacity-95 transition items-center justify-center gap-1.5">
+                <i class="ph-fill ph-play text-lg"></i> Resume
+              </button>
+              <button id="btn-finish-timer" type="button" onclick="finishAndLogStopwatch()" class="hidden py-3.5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm shadow hover:opacity-95 transition items-center justify-center gap-1.5">
+                <i class="ph-fill ph-check-circle text-lg"></i> Finish &amp; Log
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <div id="forgot-stop-wrapper" class="hidden">
+                <button type="button" onclick="openAdjustMinutesBox()" class="text-xs font-bold accent-text underline">
+                  Forgot to stop? Adjust minutes
+                </button>
+              </div>
+              <button id="btn-cancel-timer" type="button" onclick="resetStopwatch(true)" class="hidden text-xs font-bold text-rose-500 hover:underline ml-auto">
+                Discard Timer
+              </button>
+            </div>
+          </div>
+
+          <!-- Adjust Minutes Override Box -->
+          <div id="adjust-minutes-box" class="hidden p-3.5 rounded-2xl bg-black/5 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="override-minutes-input" class="text-xs font-bold">Actual Minutes Worked</label>
+              <button type="button" onclick="closeAdjustMinutesBox()" class="text-xs font-bold muted-text">Cancel</button>
+            </div>
+            <input id="override-minutes-input" type="number" min="1" max="1440" oninput="updateStopwatchDisplay()" placeholder="e.g. 25" class="w-full rounded-xl px-3 py-2 text-sm font-bold styled-input" />
+            <p class="text-[11px] muted-text">This overrides the stopwatch duration when you tap <strong>Finish &amp; Log</strong>.</p>
+          </div>
+        </div>
+
+        <!-- MANUAL ENTRY VIEW -->
+        <div id="track-view-manual" class="hidden space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div class="space-y-1">
+              <label for="manual-date" class="text-xs font-bold muted-text">Date</label>
+              <input id="manual-date" type="date" class="w-full rounded-2xl px-3 py-2.5 text-sm font-bold styled-input" />
+            </div>
+            <div class="space-y-1">
+              <label for="manual-hours" class="text-xs font-bold muted-text">Hours</label>
+              <input id="manual-hours" type="number" min="0" max="24" value="0" oninput="updateManualPreview()" class="w-full rounded-2xl px-3 py-2.5 text-sm font-bold styled-input" />
+            </div>
+            <div class="space-y-1">
+              <label for="manual-minutes" class="text-xs font-bold muted-text">Minutes</label>
+              <input id="manual-minutes" type="number" min="0" max="59" value="30" oninput="updateManualPreview()" class="w-full rounded-2xl px-3 py-2.5 text-sm font-bold styled-input" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between p-3 rounded-2xl accent-soft-bg text-xs sm:text-sm font-bold">
+            <span>Calculated Pay:</span>
+            <span id="manual-pay-preview">$7.50 (30 min)</span>
+          </div>
+          <button type="button" onclick="submitManualEntry()" class="w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm shadow hover:opacity-95 transition flex items-center justify-center gap-2">
+            <i class="ph-fill ph-check-circle text-lg"></i> Log Manual Time
+          </button>
+        </div>
+
+        <!-- FLAT BOUNTY VIEW -->
+        <div id="track-view-flat" class="hidden rounded-3xl p-5 text-center styled-input space-y-3">
+          <div class="text-xs font-bold uppercase tracking-widest muted-text">Flat Bounty Chore</div>
+          <div id="flat-card-task-title" class="text-lg font-extrabold">Take Out Trash</div>
+          <div id="flat-card-amount" class="text-4xl font-extrabold accent-text">$5.00</div>
+          <button type="button" onclick="completeFlatRateTask()" class="w-full py-4 rounded-2xl bg-emerald-600 text-white font-extrabold text-base shadow-lg hover:opacity-95 transition flex items-center justify-center gap-2">
+            <i class="ph-fill ph-confetti text-xl"></i> Mark Done &amp; Earn <span id="flat-btn-amount">$5.00</span>
+          </button>
+        </div>
+
+        <!-- Notes, Photo & Notify Parents -->
+        <div class="pt-2 border-t border-black/10 space-y-3">
+          <div class="space-y-1">
+            <label for="entry-notes" class="text-xs font-bold uppercase tracking-wider muted-text">Optional Note / Issue Report</label>
+            <textarea id="entry-notes" rows="2" oninput="handleNotesInputAutoCheck(this.value)" placeholder="e.g. We ran out of dish soap, or finished extra shelves..." class="w-full rounded-2xl px-3.5 py-2.5 text-sm styled-input resize-none"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl styled-input text-xs font-bold hover:opacity-85 transition">
+              <i class="ph-bold ph-camera text-base accent-text"></i>
+              <span>Attach Photo</span>
+              <input id="issue-photo-input" type="file" accept="image/*" onchange="handlePhotoSelected(event)" class="hidden" />
+            </label>
+
+            <div id="photo-preview-chip" class="hidden items-center gap-2 px-2.5 py-1 rounded-2xl bg-emerald-500/15 border border-emerald-500/30">
+              <img id="photo-preview-thumb" src="" alt="Preview" class="w-8 h-8 rounded-lg object-cover" />
+              <span class="text-xs font-bold text-emerald-700">Photo ready</span>
+              <button type="button" onclick="clearAttachedPhoto()" class="p-1 text-rose-500"><i class="ph-bold ph-x"></i></button>
+            </div>
+          </div>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-black/5 cursor-pointer">
+            <input id="notify-parents-toggle" type="checkbox" onchange="userManuallyToggledNotify = true" class="mt-0.5 w-4 h-4 rounded accent-violet-600" />
+            <div class="text-xs leading-snug">
+              <div class="font-bold">Email parents when logged</div>
+              <div id="track-parent-emails-badge" class="muted-text break-all">To: Configured privately in Google Sheets</div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: UNPAID                                             -->
+    <!-- ========================================================= -->
+    <section id="tab-unpaid" class="hidden space-y-4">
+      <div class="glass-card rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-extrabold text-lg">Unpaid Balance</h2>
+          <select id="unpaid-worker-filter" onchange="renderUnpaidTab()" class="rounded-xl px-3 py-1.5 text-xs font-bold styled-input"></select>
+        </div>
+
+        <div class="text-center py-2 space-y-1">
+          <div id="unpaid-hero-dollars" class="text-4xl sm:text-5xl font-extrabold accent-text">$0.00</div>
+          <div id="unpaid-hero-sub" class="text-xs sm:text-sm muted-text font-semibold">0h 0m of hourly work + 0 flat tasks</div>
+        </div>
+
+        <div class="space-y-1.5 pt-1">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span id="unpaid-goal-title" class="truncate">Savings Goal</span>
+            <span id="unpaid-goal-pct" class="accent-text">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-black/10 overflow-hidden">
+            <div id="unpaid-goal-bar" class="h-full rounded-full accent-bg transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="unpaid-days-container" class="space-y-3"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: HISTORY                                            -->
+    <!-- ========================================================= -->
+    <section id="tab-history" class="hidden space-y-4">
+      <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-lg">Chore History</h2>
+            <p class="text-xs muted-text">Lifetime Paid: <strong id="history-lifetime-paid" class="accent-text">$0.00</strong></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="history-worker-filter" onchange="renderHistoryTab()" class="rounded-xl px-3 py-1.5 text-xs font-bold styled-input"></select>
+            <button type="button" onclick="exportCsvHistory()" class="px-3 py-1.5 rounded-xl accent-soft-bg text-xs font-bold flex items-center gap-1">
+              <i class="ph-bold ph-download-simple"></i> CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-hfilter="ALL" onclick="setHistoryFilter('ALL')" class="hfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold accent-bg">All</button>
+          <button type="button" data-hfilter="UNPAID" onclick="setHistoryFilter('UNPAID')" class="hfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold styled-input">Unpaid</button>
+          <button type="button" data-hfilter="PAID" onclick="setHistoryFilter('PAID')" class="hfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold styled-input">Paid</button>
+          <button type="button" data-hfilter="ISSUES" onclick="setHistoryFilter('ISSUES')" class="hfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold styled-input">Notes / Photos</button>
+        </div>
+      </div>
+
+      <div id="history-list-container" class="space-y-3"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: STYLE STUDIO                                       -->
+    <!-- ========================================================= -->
+    <section id="tab-studio" class="hidden space-y-4">
+      <!-- Personalization -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-extrabold text-lg">Style Studio</h2>
+          <button type="button" onclick="resetDefaultStyle()" class="text-xs font-bold text-rose-500 hover:underline">Reset Defaults</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="studio-app-title" class="text-xs font-bold muted-text">App Title</label>
+            <input id="studio-app-title" type="text" oninput="updatePersonalizationLive()" class="w-full rounded-2xl px-3.5 py-2.5 text-sm font-bold styled-input" />
+          </div>
+          <div class="space-y-1">
+            <label for="studio-app-emoji" class="text-xs font-bold muted-text">Badge Emoji</label>
+            <input id="studio-app-emoji" type="text" maxlength="4" oninput="updatePersonalizationLive()" class="w-full rounded-2xl px-3.5 py-2.5 text-sm font-bold styled-input" />
+          </div>
+          <div class="space-y-1">
+            <label for="studio-goal-name" class="text-xs font-bold muted-text">Savings Goal Name</label>
+            <input id="studio-goal-name" type="text" placeholder="e.g. New Bike" oninput="updatePersonalizationLive()" class="w-full rounded-2xl px-3.5 py-2.5 text-sm font-bold styled-input" />
+          </div>
+          <div class="space-y-1">
+            <label for="studio-goal-amount" class="text-xs font-bold muted-text">Goal Target ($)</label>
+            <input id="studio-goal-amount" type="number" min="1" oninput="updatePersonalizationLive()" class="w-full rounded-2xl px-3.5 py-2.5 text-sm font-bold styled-input" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Preset Themes -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+        <h3 class="font-bold text-sm">Preset Themes</h3>
+        <div id="preset-themes-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Colors, Glass, Font & Wallpaper -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-4">
+        <h3 class="font-bold text-sm">Colors, Glass &amp; Background</h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="space-y-1">
+            <label for="studio-accent-color" class="text-xs font-bold muted-text">Accent Color</label>
+            <input id="studio-accent-color" type="color" oninput="updateCustomColorsLive()" class="w-full h-11 rounded-2xl p-1 styled-input cursor-pointer" />
+          </div>
+          <div class="space-y-1">
+            <label for="studio-card-mode" class="text-xs font-bold muted-text">Card Mode</label>
+            <select id="studio-card-mode" onchange="updateCardModeLive()" class="w-full h-11 rounded-2xl px-3 text-sm font-bold styled-input">
+              <option value="light">Light Glass</option>
+              <option value="dark">Dark Glass</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label for="studio-pattern" class="text-xs font-bold muted-text">Overlay Pattern</label>
+            <select id="studio-pattern" onchange="updatePatternLive()" class="w-full h-11 rounded-2xl px-3 text-sm font-bold styled-input">
+              <option value="none">None</option>
+              <option value="pattern-dots">Polka Dots</option>
+              <option value="pattern-grid">Soft Grid</option>
+              <option value="pattern-stripes">Diagonal Stripes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-bold">
+              <span class="muted-text">Card Opacity</span>
+              <span id="opacity-val-label">82%</span>
+            </div>
+            <input id="studio-card-opacity" type="range" min="45" max="98" oninput="updateGlassSlidersLive()" class="w-full accent-violet-600" />
+          </div>
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs font-bold">
+              <span class="muted-text">Glass Blur</span>
+              <span id="blur-val-label">16px</span>
+            </div>
+            <input id="studio-card-blur" type="range" min="0" max="28" oninput="updateGlassSlidersLive()" class="w-full accent-violet-600" />
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-bold muted-text">Font Family</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="setFontFamily('\'Nunito\', sans-serif')" class="px-3 py-1.5 rounded-xl styled-input text-xs font-bold">Nunito</button>
+            <button type="button" onclick="setFontFamily('\'Quicksand\', sans-serif')" class="px-3 py-1.5 rounded-xl styled-input text-xs font-bold">Quicksand</button>
+            <button type="button" onclick="setFontFamily('\'Fredoka\', sans-serif')" class="px-3 py-1.5 rounded-xl styled-input text-xs font-bold">Fredoka</button>
+            <button type="button" onclick="setFontFamily('\'Inter\', sans-serif')" class="px-3 py-1.5 rounded-xl styled-input text-xs font-bold">Inter</button>
+            <button type="button" onclick="setFontFamily('\'Space Grotesk\', sans-serif')" class="px-3 py-1.5 rounded-xl styled-input text-xs font-bold">Space Grotesk</button>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-black/10">
+          <div class="text-xs font-bold muted-text">Custom Background Wallpaper</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer px-3.5 py-2 rounded-2xl accent-soft-bg text-xs font-bold">
+              <i class="ph-bold ph-image mr-1"></i>Upload Photo
+              <input type="file" accept="image/*" onchange="handleWallpaperUpload(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="clearCustomWallpaper()" class="px-3.5 py-2 rounded-2xl styled-input text-xs font-bold">Clear Wallpaper</button>
+          </div>
+          <input id="studio-wallpaper-url" type="url" placeholder="Or paste an image URL..." onchange="handleWallpaperUrl(this.value)" class="w-full rounded-2xl px-3.5 py-2.5 text-xs styled-input" />
+        </div>
+      </div>
+
+      <!-- Home Screen Icon Studio -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+        <h3 class="font-bold text-sm">Home Screen App Icon</h3>
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+          <canvas id="icon-studio-canvas" width="192" height="192" class="w-24 h-24 rounded-3xl shadow-md shrink-0"></canvas>
+          <div class="flex-1 w-full space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <select id="icon-studio-style" onchange="updateIconStudioLive()" class="rounded-xl px-3 py-2 text-xs font-bold styled-input">
+                <option value="gradient">Soft Gradient</option>
+                <option value="ring">Corner Ring</option>
+                <option value="pill">Glossy Pill</option>
+              </select>
+              <input id="icon-studio-color" type="color" value="#8b5cf6" oninput="updateIconStudioLive()" class="w-full h-9 rounded-xl p-0.5 styled-input cursor-pointer" />
+            </div>
+            <button type="button" onclick="downloadCustomAppIconPng()" class="w-full py-2.5 rounded-2xl accent-bg text-xs font-bold flex items-center justify-center gap-1.5">
+              <i class="ph-bold ph-download-simple"></i> Download Icon PNG
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: PARENT ADMIN                                       -->
+    <!-- ========================================================= -->
+    <section id="tab-parent" class="hidden space-y-4">
+      <!-- PIN Lock Gate -->
+      <div id="parent-pin-gate" class="glass-card rounded-3xl p-6 text-center space-y-4 max-w-sm mx-auto">
+        <div class="w-14 h-14 rounded-2xl accent-soft-bg mx-auto flex items-center justify-center text-3xl accent-text">
+          <i class="ph-fill ph-lock-key"></i>
+        </div>
+        <div>
+          <h2 class="font-extrabold text-lg">Parent Admin</h2>
+          <p class="text-xs muted-text">Enter 4-digit Parent PIN (default: 1234)</p>
+        </div>
+
+        <div id="pin-dots" class="flex items-center justify-center gap-3 py-1">
+          <span class="pin-dot w-3.5 h-3.5 rounded-full bg-black/15 transition"></span>
+          <span class="pin-dot w-3.5 h-3.5 rounded-full bg-black/15 transition"></span>
+          <span class="pin-dot w-3.5 h-3.5 rounded-full bg-black/15 transition"></span>
+          <span class="pin-dot w-3.5 h-3.5 rounded-full bg-black/15 transition"></span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <button type="button" onclick="pressPinDigit('1')" class="py-3.5 rounded-2xl styled-input font-extrabold text-lg">1</button>
+          <button type="button" onclick="pressPinDigit('2')" class="py-3.5 rounded-2xl styled-input font-extrabold text-lg">2</button>
+          <button type="button" onclick="pressPinDigit('3')" class="py-3.5 rounded-2xl styled-input font-extrabold text-lg">3</button>
+          <button type="button" onclick="pressPinDigit('4')" class="py-3.5 rounded-2xl styled-input font-extrabold text-lg">4</button>
+          <button type="button" onclick="pressPinDigit('5')" class="py-3.5 rounded-2xl styled-input font-extrabold text-lg">5</button>
+          <button type="button" onclick="pressPinDigit('6')" class="py-3.5 rounded-2xl styled-input font-extrabold text-lg">6</button>
+          <button type="button" onclick="pressPinDigit('7')" class="py-3.5 rounded-2xl styled-input font-extrabold text-lg">7</button>
+          <button type="button" onclick="pressPinDigit('8')" class="py-3.5 rounded-2xl styled-input font-extrabold text-lg">8</button>
+          <button type="button" onclick="pressPinDigit('9')" class="py-3.5 rounded-2xl styled-input font-extrabold text-lg">9</button>
+          <button type="button" onclick="clearPinInput()" class="py-3.5 rounded-2xl styled-input font-bold text-xs muted-text">Clear</button>
+          <button type="button" onclick="pressPinDigit('0')" class="py-3.5 rounded-2xl styled-input font-extrabold text-lg">0</button>
+          <button type="button" onclick="backspacePin()" class="py-3.5 rounded-2xl styled-input font-bold text-lg"><i class="ph-bold ph-backspace"></i></button>
+        </div>
+      </div>
+
+      <!-- Unlocked Parent Dashboard -->
+      <div id="parent-admin-content" class="hidden space-y-4">
+        <div class="glass-card rounded-3xl p-4 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-lg">Parent Admin Panel</h2>
+            <p class="text-xs muted-text">Approve payouts, manage chores, workers &amp; sync</p>
+          </div>
+          <button type="button" onclick="lockParentAdmin()" class="px-3.5 py-2 rounded-2xl styled-input text-xs font-bold flex items-center gap-1">
+            <i class="ph-bold ph-lock"></i> Lock
+          </button>
+        </div>
+
+        <!-- Payout Approval -->
+        <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-extrabold text-sm">Payout Approval</h3>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleSelectAllUnpaidDays()" class="px-3 py-1.5 rounded-xl styled-input text-xs font-bold">Select All</button>
+              <button id="btn-mark-paid" type="button" onclick="markSelectedEntriesPaid()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+                Mark Paid ($0.00)
+              </button>
+            </div>
+          </div>
+          <div id="admin-payout-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Chore Manager -->
+        <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+          <h3 class="font-extrabold text-sm">Chores &amp; Bounties</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="admin-task-name" type="text" placeholder="Chore name..." class="sm:col-span-2 rounded-xl px-3 py-2 text-xs font-bold styled-input" />
+            <select id="admin-task-type" onchange="toggleNewTaskFlatInput()" class="rounded-xl px-3 py-2 text-xs font-bold styled-input">
+              <option value="hourly">Hourly</option>
+              <option value="flat">Flat Bounty ($)</option>
+            </select>
+            <input id="admin-task-flat" type="number" min="0" step="0.5" placeholder="Flat $" class="hidden rounded-xl px-3 py-2 text-xs font-bold styled-input" />
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-save-task" type="button" onclick="addOrSaveTask()" class="px-4 py-2 rounded-xl accent-bg text-xs font-bold">Add Chore</button>
+            <button id="btn-cancel-edit-task" type="button" onclick="cancelEditTask()" class="hidden px-3 py-2 rounded-xl styled-input text-xs font-bold">Cancel Edit</button>
+          </div>
+          <div id="admin-tasks-list" class="space-y-2 pt-1"></div>
+        </div>
+
+        <!-- Workers Manager -->
+        <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+          <h3 class="font-extrabold text-sm">Workers &amp; Hourly Rates</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="admin-worker-name" type="text" placeholder="Child's name..." class="rounded-xl px-3 py-2 text-xs font-bold styled-input" />
+            <input id="admin-worker-rate" type="number" min="1" step="0.5" value="15" placeholder="Hourly rate $" class="rounded-xl px-3 py-2 text-xs font-bold styled-input" />
+            <button type="button" onclick="addNewWorker()" class="px-4 py-2 rounded-xl accent-bg text-xs font-bold">Add Worker</button>
+          </div>
+          <div id="admin-workers-list" class="space-y-2 pt-1"></div>
+        </div>
+
+        <!-- Notifications, Sync & PIN Settings -->
+        <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-extrabold text-sm">Notifications, Sync &amp; PIN</h3>
+            <button type="button" onclick="toggleGasModal(true)" class="px-3 py-1.5 rounded-xl accent-soft-bg text-xs font-bold flex items-center gap-1">
+              <i class="ph-bold ph-code"></i> Google Sheets Setup (Code.gs)
+            </button>
+          </div>
+
+          <div class="space-y-1">
+            <label for="admin-parent-emails" class="text-xs font-bold muted-text">Parent Notification Emails (comma-separated)</label>
+            <input id="admin-parent-emails" type="text" class="w-full rounded-xl px-3 py-2 text-xs font-bold styled-input" />
+          </div>
+
+          <div class="space-y-1">
+            <label for="admin-webapp-url" class="text-xs font-bold muted-text">Google Apps Script Web App URL (for Multi-Device Sync)</label>
+            <input id="admin-webapp-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl px-3 py-2 text-xs styled-input" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label for="admin-max-hours" class="text-xs font-bold muted-text">Long Timer Warning (Hours)</label>
+              <input id="admin-max-hours" type="number" min="1" max="12" value="3" class="w-full rounded-xl px-3 py-2 text-xs font-bold styled-input" />
+            </div>
+            <div class="space-y-1">
+              <label for="admin-new-pin" class="text-xs font-bold muted-text">Change 4-Digit Parent PIN</label>
+              <div class="flex gap-2">
+                <input id="admin-new-pin" type="password" inputmode="numeric" maxlength="4" placeholder="New PIN" class="flex-1 rounded-xl px-3 py-2 text-xs font-bold styled-input" />
+                <button type="button" onclick="changeParentPin()" class="px-3 py-2 rounded-xl styled-input text-xs font-bold">Update</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="saveAdminSettings()" class="px-4 py-2.5 rounded-xl accent-bg text-xs font-bold">Save &amp; Sync Now</button>
+            <button type="button" onclick="clearSampleEntries()" class="px-3.5 py-2.5 rounded-xl styled-input text-xs font-bold text-rose-500">Clear Demo Entries</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Mobile Keyboard Dismiss Bar -->
+  <div id="keyboard-dismiss-bar" class="hidden fixed bottom-2 right-3 z-50">
+    <button type="button" onclick="dismissActiveKeyboard()" class="px-4 py-2 rounded-full accent-bg text-xs font-bold shadow-lg flex items-center gap-1">
+      <i class="ph-bold ph-keyboard"></i> Done
+    </button>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <nav id="bottom-nav" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-2xl glass-card rounded-3xl p-1.5 grid grid-cols-5 gap-1">
+    <button type="button" data-nav="track" onclick="switchTab('track')" class="nav-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold accent-bg transition">
+      <i class="ph-bold ph-timer text-lg"></i><span>Track</span>
+    </button>
+    <button type="button" data-nav="unpaid" onclick="switchTab('unpaid')" class="nav-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold muted-text transition">
+      <i class="ph-bold ph-wallet text-lg"></i><span>Unpaid</span>
+    </button>
+    <button type="button" data-nav="history" onclick="switchTab('history')" class="nav-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold muted-text transition">
+      <i class="ph-bold ph-clock-counter-clockwise text-lg"></i><span>History</span>
+    </button>
+    <button type="button" data-nav="studio" onclick="switchTab('studio')" class="nav-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold muted-text transition">
+      <i class="ph-bold ph-palette text-lg"></i><span>Style</span>
+    </button>
+    <button type="button" data-nav="parent" onclick="switchTab('parent')" class="nav-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold muted-text transition">
+      <i class="ph-bold ph-shield-check text-lg"></i><span>Parent</span>
+    </button>
+  </nav>
+
+  <!-- Photo & Note Details Modal -->
+  <div id="photo-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-md w-full p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="photo-modal-title" class="font-extrabold text-sm truncate">Chore Details</h3>
+        <button type="button" onclick="closePhotoModal()" class="p-1.5 rounded-xl styled-input"><i class="ph-bold ph-x"></i></button>
+      </div>
+      <img id="photo-modal-img" src="" alt="Chore attachment" class="w-full max-h-72 object-contain rounded-2xl bg-black/5" onerror="this.src='https://placehold.co/600x400/ede9fe/6d28d9?text=Image+Unavailable'" />
+      <p id="photo-modal-note" class="text-xs sm:text-sm break-words"></p>
+    </div>
+  </div>
+
+  <!-- Google Apps Script Setup Modal -->
+  <div id="gas-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-card rounded-3xl max-w-xl w-full max-h-[85vh] flex flex-col p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-extrabold text-base">Google Sheets Backend (Code.gs)</h3>
+          <p class="text-xs muted-text">Paste into Extensions → Apps Script → Code.gs, then Deploy as Web App.</p>
+        </div>
+        <button type="button" onclick="toggleGasModal(false)" class="p-2 rounded-xl styled-input"><i class="ph-bold ph-x"></i></button>
+      </div>
+      <pre id="gas-code-block" class="flex-1 overflow-auto p-3 rounded-2xl bg-slate-900 text-slate-100 text-[11px] leading-relaxed font-mono"></pre>
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="copyGasBackendCode()" class="px-4 py-2.5 rounded-xl accent-bg text-xs font-bold flex items-center gap-1.5">
+          <i class="ph-bold ph-copy"></i> Copy Code.gs
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // CONSTANTS & GLOBAL STATE
+    // =========================================================
+    const STORAGE_KEY = 'chore_studio_state_v2';
+    const TIMER_STORAGE_KEY = 'chore_studio_timer_v2';
+    const DEFAULT_PARENT_EMAILS = '';
+    const isEmbeddedAppsScript = Boolean(window.google && window.google.script && window.google.script.run);
+
+    const PRESET_THEMES = {
+      lavender: {
+        name: 'Lavender Dream',
+        bg: 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 50%, #fce7f3 100%)',
+        accent: '#8b5cf6',
+        cardMode: 'light',
+        pattern: 'none'
+      },
+      ocean: {
+        name: 'Ocean Breeze',
+        bg: 'linear-gradient(135deg, #ecfeff 0%, #cffafe 50%, #e0f2fe 100%)',
+        accent: '#0284c7',
+        cardMode: 'light',
+        pattern: 'pattern-dots'
+      },
+      sunset: {
+        name: 'Peach Sunset',
+        bg: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 50%, #ffe4e6 100%)',
+        accent: '#f97316',
+        cardMode: 'light',
+        pattern: 'none'
+      },
+      mint: {
+        name: 'Mint Matcha',
+        bg: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 50%, #f0fdf4 100%)',
+        accent: '#10b981',
+        cardMode: 'light',
+        pattern: 'pattern-grid'
+      },
+      berry: {
+        name: 'Berry Pop',
+        bg: 'linear-gradient(135deg, #fdf2f8 0%, #fce7f3 50%, #f3e8ff 100%)',
+        accent: '#ec4899',
+        cardMode: 'light',
+        pattern: 'pattern-stripes'
+      },
+      midnight: {
+        name: 'Midnight Galaxy',
+        bg: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%)',
+        accent: '#a78bfa',
+        cardMode: 'dark',
+        pattern: 'pattern-dots'
+      }
+    };
+
+    let appState = null;
+    let currentTab = 'track';
+    let trackMode = 'timer';
+    let parentUnlocked = false;
+    let enteredPin = '';
+    let selectedPayoutIds = new Set();
+    let editingTaskId = null;
+    let userManuallyToggledNotify = false;
+    let attachedPhotoDataUrl = '';
+    let historyFilter = 'ALL';
+    let timerState = null;
+    let tickInterval = null;
+
+    // =========================================================
+    // HELPERS & FORMATTING
+    // =========================================================
+    function formatDateKey(dateObj) {
+      const d = dateObj instanceof Date ? dateObj : new Date(dateObj || Date.now());
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatMoney(amount) {
+      const n = Number(amount) || 0;
+      return '$' + n.toFixed(2);
+    }
+
+    function formatTimeShort(ts) {
+      if (!ts) return '';
+      return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function formatDurationHM(totalMinutes) {
+      const mins = Math.max(0, Math.round(Number(totalMinutes) || 0));
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}h ${m}m`;
+    }
+
+    function formatHMS(totalSeconds) {
+      const s = Math.max(0, Math.floor(totalSeconds));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || '#8b5cf6').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+      const num = parseInt(full, 16);
+      if (Number.isNaN(num)) return `rgba(139, 92, 246, ${alpha})`;
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colorClass =
+        type === 'success' ? 'bg-emerald-600 text-white' :
+        type === 'error' ? 'bg-rose-600 text-white' :
+        type === 'warning' ? 'bg-amber-500 text-white' :
+        'bg-slate-900 text-white';
+      el.className = `${colorClass} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold text-center pointer-events-auto transition-all duration-300`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#8b5cf6', '#ec4899', '#10b981', '#f59e0b', '#38bdf8'];
+      const pieces = Array.from({ length: 65 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 120,
+        r: 4 + Math.random() * 5,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 4,
+        rot: Math.random() * 360
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 6;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 90) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    // =========================================================
+    // STATE MANAGEMENT & STORAGE
+    // =========================================================
+    function getDefaultState() {
+      const todayKey = formatDateKey(new Date());
+      return {
+        workers: [
+          { id: 'w_emma', name: 'Emma', hourlyRate: 15 }
+        ],
+        tasks: [
+          { id: 't_dishes', name: 'Dishes & Kitchen Cleanup', type: 'hourly', flatAmount: 0 },
+          { id: 't_laundry', name: 'Fold & Put Away Laundry', type: 'hourly', flatAmount: 0 },
+          { id: 't_vacuum', name: 'Vacuum Living Areas', type: 'hourly', flatAmount: 0 },
+          { id: 't_trash', name: 'Take Out Trash & Recycling', type: 'flat', flatAmount: 5 },
+          { id: 't_yard', name: 'Yard / Garden Help', type: 'hourly', flatAmount: 0 }
+        ],
+        entries: [
+          {
+            id: 'e_demo_1',
+            isSample: true,
+            workerId: 'w_emma',
+            workerName: 'Emma',
+            taskId: 't_dishes',
+            taskName: 'Dishes & Kitchen Cleanup',
+            type: 'hourly',
+            dateKey: todayKey,
+            startTs: Date.now() - 3600000,
+            endTs: Date.now() - 1800000,
+            minutes: 30,
+            hourlyRate: 15,
+            amount: 7.5,
+            notes: 'Sample entry (clear anytime in Parent Admin)',
+            photo: '',
+            paid: false,
+            paidDate: ''
+          }
+        ],
+        settings: {
+          parentPin: '1234',
+          parentEmails: DEFAULT_PARENT_EMAILS,
+          webAppUrl: '',
+          maxTimerHours: 3
+        },
+        style: {
+          appTitle: "Emma's Chore Studio",
+          appEmoji: '✨',
+          goalName: 'Savings Goal',
+          goalAmount: 100,
+          bg: PRESET_THEMES.lavender.bg,
+          accent: '#8b5cf6',
+          cardMode: 'light',
+          cardOpacity: 82,
+          cardBlur: 16,
+          pattern: 'none',
+          font: "'Nunito', sans-serif",
+          wallpaper: '',
+          iconStyle: 'gradient',
+          iconColor: '#8b5cf6'
+        }
+      };
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = getDefaultState();
+        return {
+          workers: Array.isArray(parsed.workers) && parsed.workers.length ? parsed.workers : def.workers,
+          tasks: Array.isArray(parsed.tasks) && parsed.tasks.length ? parsed.tasks : def.tasks,
+          entries: Array.isArray(parsed.entries) ? parsed.entries : def.entries,
+          settings: Object.assign({}, def.settings, parsed.settings || {}),
+          style: Object.assign({}, def.style, parsed.style || {})
+        };
+      } catch (err) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState(pushToRemote = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        showToast('Local storage full (try smaller photos).', 'warning');
+      }
+      if (pushToRemote) {
+        syncToRemoteState();
+      }
+    }
+
+    function loadTimerState() {
+      try {
+        const raw = localStorage.getItem(TIMER_STORAGE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function saveTimerState() {
+      try {
+        if (timerState) localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(timerState));
+        else localStorage.removeItem(TIMER_STORAGE_KEY);
+      } catch (err) {}
+    }
+
+    function resolveConfiguredParentEmails(stateObj) {
+      const s = stateObj || appState || {};
+      return String((s.settings && s.settings.parentEmails) || '').trim();
+    }
+
+    function updateTrackParentEmailsBadge() {
+      const el = document.getElementById('track-parent-emails-badge');
+      if (!el) return;
+      const configured = resolveConfiguredParentEmails(appState);
+      el.textContent = configured ? `To: ${configured}` : 'To: Configured privately in Google Sheets';
+    }
+
+    // =========================================================
+    // GOOGLE SHEETS SYNC (APPS SCRIPT OR WEB APP URL)
+    // =========================================================
+    function setSyncBadge(text) {
+      const el = document.getElementById('sync-status-badge');
+      if (el) el.textContent = text;
+    }
+
+    function updateHeaderSyncButtonVisibility() {
+      const btn = document.getElementById('header-sync-btn');
+      if (!btn) return;
+      const hasRemote = isEmbeddedAppsScript || Boolean(appState.settings && appState.settings.webAppUrl);
+      btn.classList.toggle('hidden', !hasRemote);
+    }
+
+    async function syncFromRemoteState(silent = true) {
+      const webAppUrl = (appState.settings && appState.settings.webAppUrl || '').trim();
+      if (isEmbeddedAppsScript) {
+        setSyncBadge('Syncing...');
+        window.google.script.run
+          .withSuccessHandler(res => {
+            if (res && res.ok && res.state) {
+              appState = Object.assign(getDefaultState(), res.state);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+              applyStyleStudioToDOM();
+              populateSelectors();
+              refreshAllViews();
+              setSyncBadge('Synced with Sheet');
+              if (!silent) showToast('Synced from Google Sheets!', 'success');
+            } else {
+              setSyncBadge('Connected');
+            }
+          })
+          .withFailureHandler(() => {
+            setSyncBadge('Local Device');
+          })
+          .getChoreStudioState();
+        return;
+      }
+
+      if (!webAppUrl) {
+        setSyncBadge('Local Device');
+        return;
+      }
+
+      try {
+        setSyncBadge('Syncing...');
+        const resp = await fetch(`${webAppUrl}?action=getState`, { method: 'GET' });
+        const data = await resp.json();
+        if (data && data.ok && data.state) {
+          const savedUrl = appState.settings.webAppUrl;
+          appState = Object.assign(getDefaultState(), data.state);
+          appState.settings.webAppUrl = savedUrl;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          applyStyleStudioToDOM();
+          populateSelectors();
+          refreshAllViews();
+          setSyncBadge('Synced with Sheet');
+          if (!silent) showToast('Synced from Google Sheets!', 'success');
+        } else {
+          setSyncBadge('Sheet Connected');
+        }
+      } catch (err) {
+        setSyncBadge('Offline / Local');
+        if (!silent) showToast('Could not reach Web App URL. Check deployment access.', 'error');
+      }
+    }
+
+    async function syncToRemoteState(entryForEmail = null) {
+      const webAppUrl = (appState.settings && appState.settings.webAppUrl || '').trim();
+      const payload = {
+        action: 'saveState',
+        state: appState,
+        notifyEntry: entryForEmail || null
+      };
+
+      if (isEmbeddedAppsScript) {
+        setSyncBadge('Saving...');
+        window.google.script.run
+          .withSuccessHandler(() => setSyncBadge('Synced with Sheet'))
+          .withFailureHandler(() => setSyncBadge('Local Only'))
+          .saveChoreStudioState(JSON.stringify(payload));
+        return;
+      }
+
+      if (!webAppUrl) return;
+      try {
+        setSyncBadge('Saving...');
+        await fetch(webAppUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        setSyncBadge('Synced with Sheet');
+      } catch (err) {
+        setSyncBadge('Local Only');
+      }
+    }
+
+    function manualSyncNow() {
+      const icon = document.getElementById('header-sync-icon');
+      if (icon) icon.classList.add('animate-spin');
+      syncFromRemoteState(false).finally(() => {
+        setTimeout(() => icon && icon.classList.remove('animate-spin'), 500);
+      });
+    }
+
+    // =========================================================
+    // NAVIGATION & SELECTORS
+    // =========================================================
+    function switchTab(tabName) {
+      currentTab = tabName;
+      const tabs = ['track', 'unpaid', 'history', 'studio', 'parent'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tabName);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === tabName;
+        btn.classList.toggle('accent-bg', active);
+        btn.classList.toggle('muted-text', !active);
+      });
+
+      if (tabName === 'unpaid') renderUnpaidTab();
+      if (tabName === 'history') renderHistoryTab();
+      if (tabName === 'studio') updateIconStudioLive();
+      if (tabName === 'parent') renderParentAdminPanel();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function populateSelectors() {
+      const workerSel = document.getElementById('select-worker');
+      const taskSel = document.getElementById('select-task');
+      const unpaidFilter = document.getElementById('unpaid-worker-filter');
+      const historyFilterSel = document.getElementById('history-worker-filter');
+
+      const prevWorker = workerSel ? workerSel.value : '';
+      const prevTask = taskSel ? taskSel.value : '';
+      const prevUnpaid = unpaidFilter ? unpaidFilter.value : 'ALL';
+      const prevHist = historyFilterSel ? historyFilterSel.value : 'ALL';
+
+      if (workerSel) {
+        workerSel.innerHTML = appState.workers
+          .map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)} (${formatMoney(w.hourlyRate)}/hr)</option>`)
+          .join('');
+        if (prevWorker && appState.workers.some(w => w.id === prevWorker)) workerSel.value = prevWorker;
+      }
+
+      if (taskSel) {
+        taskSel.innerHTML = appState.tasks
+          .map(t => {
+            const label = t.type === 'flat' ? `${t.name} (${formatMoney(t.flatAmount)} flat)` : t.name;
+            return `<option value="${escapeHtml(t.id)}">${escapeHtml(label)}</option>`;
+          })
+          .join('');
+        if (prevTask && appState.tasks.some(t => t.id === prevTask)) taskSel.value = prevTask;
+      }
+
+      const filterOpts = `<option value="ALL">All Workers</option>` +
+        appState.workers.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.name)}</option>`).join('');
+
+      if (unpaidFilter) {
+        unpaidFilter.innerHTML = filterOpts;
+        unpaidFilter.value = prevUnpaid || 'ALL';
+      }
+      if (historyFilterSel) {
+        historyFilterSel.innerHTML = filterOpts;
+        historyFilterSel.value = prevHist || 'ALL';
+      }
+
+      handleWorkerOrTaskChange();
+    }
+
+    function getSelectedWorker() {
+      const id = document.getElementById('select-worker')?.value;
+      return appState.workers.find(w => w.id === id) || appState.workers[0];
+    }
+
+    function getSelectedTask() {
+      const id = document.getElementById('select-task')?.value;
+      return appState.tasks.find(t => t.id === id) || appState.tasks[0];
+    }
+
+    function handleWorkerOrTaskChange() {
+      const worker = getSelectedWorker();
+      const task = getSelectedTask();
+      if (!worker || !task) return;
+
+      const pill = document.getElementById('selected-rate-pill');
+      const switcher = document.getElementById('hourly-mode-switcher');
+      const timerView = document.getElementById('track-view-timer');
+      const manualView = document.getElementById('track-view-manual');
+      const flatView = document.getElementById('track-view-flat');
+
+      if (task.type === 'flat') {
+        if (pill) pill.innerHTML = `<i class="ph-fill ph-coins shrink-0"></i><span class="truncate">Flat Bounty • ${formatMoney(task.flatAmount)}</span>`;
+        if (switcher) switcher.classList.add('hidden');
+        if (timerView) timerView.classList.add('hidden');
+        if (manualView) manualView.classList.add('hidden');
+        if (flatView) flatView.classList.remove('hidden');
+        const ft = document.getElementById('flat-card-task-title');
+        const fa = document.getElementById('flat-card-amount');
+        const fb = document.getElementById('flat-btn-amount');
+        if (ft) ft.textContent = task.name;
+        if (fa) fa.textContent = formatMoney(task.flatAmount);
+        if (fb) fb.textContent = formatMoney(task.flatAmount);
+      } else {
+        if (pill) pill.innerHTML = `<i class="ph-fill ph-coins shrink-0"></i><span class="truncate">${formatMoney(worker.hourlyRate)}/hr • Nearest minute</span>`;
+        if (switcher) switcher.classList.remove('hidden');
+        if (flatView) flatView.classList.add('hidden');
+        setTrackMode(trackMode);
+        updateManualPreview();
+        updateStopwatchDisplay();
+      }
+    }
+
+    function setTrackMode(mode) {
+      trackMode = mode === 'manual' ? 'manual' : 'timer';
+      const task = getSelectedTask();
+      if (task && task.type === 'flat') return;
+
+      const timerView = document.getElementById('track-view-timer');
+      const manualView = document.getElementById('track-view-manual');
+      const btnTimer = document.getElementById('mode-btn-timer');
+      const btnManual = document.getElementById('mode-btn-manual');
+
+      if (timerView) timerView.classList.toggle('hidden', trackMode !== 'timer');
+      if (manualView) manualView.classList.toggle('hidden', trackMode !== 'manual');
+
+      if (btnTimer) {
+        btnTimer.classList.toggle('accent-bg', trackMode === 'timer');
+        btnTimer.classList.toggle('muted-text', trackMode !== 'timer');
+      }
+      if (btnManual) {
+        btnManual.classList.toggle('accent-bg', trackMode === 'manual');
+        btnManual.classList.toggle('muted-text', trackMode !== 'manual');
+      }
+      if (trackMode === 'manual') updateManualPreview();
+    }
+
+    // =========================================================
+    // STOPWATCH & LOGGING
+    // =========================================================
+    function getTimerWorkedMs() {
+      if (!timerState) return 0;
+      const now = Date.now();
+      const extra = timerState.running && timerState.lastResumeTs ? (now - timerState.lastResumeTs) : 0;
+      return Math.max(0, (timerState.accumulatedMs || 0) + extra);
+    }
+
+    function getTimerBreakMs() {
+      if (!timerState) return 0;
+      const now = Date.now();
+      const extraBreak = !timerState.running && timerState.pausedAtTs ? (now - timerState.pausedAtTs) : 0;
+      return Math.max(0, (timerState.breakMs || 0) + extraBreak);
+    }
+
+    function startStopwatch() {
+      const worker = getSelectedWorker();
+      const task = getSelectedTask();
+      if (!worker || !task) return;
+      const now = Date.now();
+      timerState = {
+        workerId: worker.id,
+        taskId: task.id,
+        startTs: now,
+        lastResumeTs: now,
+        pausedAtTs: null,
+        accumulatedMs: 0,
+        breakMs: 0,
+        running: true
+      };
+      saveTimerState();
+      updateStopwatchDisplay();
+      showToast(`Timer started for ${task.name}!`, 'info');
+    }
+
+    function pauseStopwatch() {
+      if (!timerState || !timerState.running) return;
+      const now = Date.now();
+      timerState.accumulatedMs += Math.max(0, now - timerState.lastResumeTs);
+      timerState.lastResumeTs = null;
+      timerState.pausedAtTs = now;
+      timerState.running = false;
+      saveTimerState();
+      updateStopwatchDisplay();
+      showToast('Timer paused for break.', 'warning');
+    }
+
+    function resumeStopwatch() {
+      if (!timerState || timerState.running) return;
+      const now = Date.now();
+      if (timerState.pausedAtTs) {
+        timerState.breakMs += Math.max(0, now - timerState.pausedAtTs);
+      }
+      timerState.pausedAtTs = null;
+      timerState.lastResumeTs = now;
+      timerState.running = true;
+      saveTimerState();
+      updateStopwatchDisplay();
+      showToast('Timer resumed!', 'info');
+    }
+
+    function openAdjustMinutesBox() {
+      const box = document.getElementById('adjust-minutes-box');
+      const input = document.getElementById('override-minutes-input');
+      if (box) box.classList.remove('hidden');
+      if (input && !input.value) {
+        const mins = Math.max(1, Math.round(getTimerWorkedMs() / 60000));
+        input.value = String(mins);
+      }
+    }
+
+    function closeAdjustMinutesBox() {
+      const box = document.getElementById('adjust-minutes-box');
+      const input = document.getElementById('override-minutes-input');
+      if (box) box.classList.add('hidden');
+      if (input) input.value = '';
+      updateStopwatchDisplay();
+    }
+
+    function resetStopwatch(showFeedback = false) {
+      timerState = null;
+      saveTimerState();
+      closeAdjustMinutesBox();
+      updateStopwatchDisplay();
+      if (showFeedback) showToast('Timer discarded.', 'info');
+    }
+
+    function updateStopwatchDisplay() {
+      const box = document.getElementById('timer-display-box');
+      const statusText = document.getElementById('timer-status-text');
+      const digits = document.getElementById('stopwatch-digits');
+      const roundedEl = document.getElementById('live-rounded-mins');
+      const payEl = document.getElementById('live-earned-preview');
+      const metaEl = document.getElementById('timer-meta-timestamps');
+      const breakInfo = document.getElementById('timer-break-info');
+      const breakMinsEl = document.getElementById('timer-break-minutes');
+      const longBanner = document.getElementById('long-timer-banner');
+
+      const btnStart = document.getElementById('btn-start-timer');
+      const btnPause = document.getElementById('btn-pause-timer');
+      const btnResume = document.getElementById('btn-resume-timer');
+      const btnFinish = document.getElementById('btn-finish-timer');
+      const btnCancel = document.getElementById('btn-cancel-timer');
+      const forgotWrap = document.getElementById('forgot-stop-wrapper');
+
+      if (!timerState) {
+        if (box) box.classList.remove('timer-running-ring', 'timer-paused-ring');
+        if (statusText) statusText.textContent = 'Ready to Start';
+        if (digits) digits.textContent = '00:00:00';
+        if (roundedEl) roundedEl.textContent = '0 min';
+        if (payEl) payEl.textContent = '$0.00';
+        if (metaEl) metaEl.textContent = 'Auto-stamps date & start time';
+        if (breakInfo) breakInfo.classList.add('hidden');
+        if (longBanner) longBanner.classList.add('hidden');
+
+        if (btnStart) btnStart.classList.remove('hidden');
+        if (btnPause) { btnPause.classList.add('hidden'); btnPause.classList.remove('flex'); }
+        if (btnResume) { btnResume.classList.add('hidden'); btnResume.classList.remove('flex'); }
+        if (btnFinish) { btnFinish.classList.add('hidden'); btnFinish.classList.remove('flex'); }
+        if (btnCancel) btnCancel.classList.add('hidden');
+        if (forgotWrap) forgotWrap.classList.add('hidden');
+        return;
+      }
+
+      const workedMs = getTimerWorkedMs();
+      const breakMs = getTimerBreakMs();
+      const worker = appState.workers.find(w => w.id === timerState.workerId) || getSelectedWorker();
+      const overrideVal = Number(document.getElementById('override-minutes-input')?.value || 0);
+      const billableMins = overrideVal > 0 ? Math.round(overrideVal) : Math.max(1, Math.round(workedMs / 60000));
+      const estPay = (billableMins / 60) * (worker ? worker.hourlyRate : 15);
+
+      if (box) {
+        box.classList.toggle('timer-running-ring', timerState.running);
+        box.classList.toggle('timer-paused-ring', !timerState.running);
+      }
+      if (statusText) statusText.textContent = timerState.running ? 'Timer Running' : 'Paused on Break';
+      if (digits) digits.textContent = formatHMS(workedMs / 1000);
+      if (roundedEl) roundedEl.textContent = `${billableMins} min`;
+      if (payEl) payEl.textContent = formatMoney(estPay);
+      if (metaEl) metaEl.textContent = `Started ${formatTimeShort(timerState.startTs)}`;
+
+      if (breakInfo && breakMinsEl) {
+        if (breakMs >= 1000) {
+          breakInfo.classList.remove('hidden');
+          const bm = Math.floor(breakMs / 60000);
+          const bs = Math.floor((breakMs % 60000) / 1000);
+          breakMinsEl.textContent = `${bm}m ${bs}s`;
+        } else {
+          breakInfo.classList.add('hidden');
+        }
+      }
+
+      const maxHours = Number((appState.settings && appState.settings.maxTimerHours) || 3);
+      if (longBanner) longBanner.classList.toggle('hidden', workedMs < maxHours * 3600000);
+
+      if (btnStart) btnStart.classList.add('hidden');
+      if (btnPause) {
+        btnPause.classList.toggle('hidden', !timerState.running);
+        btnPause.classList.toggle('flex', timerState.running);
+      }
+      if (btnResume) {
+        btnResume.classList.toggle('hidden', timerState.running);
+        btnResume.classList.toggle('flex', !timerState.running);
+      }
+      if (btnFinish) {
+        btnFinish.classList.remove('hidden');
+        btnFinish.classList.add('flex');
+      }
+      if (btnCancel) btnCancel.classList.remove('hidden');
+      if (forgotWrap) forgotWrap.classList.remove('hidden');
+    }
+
+    function finishAndLogStopwatch() {
+      if (!timerState) return;
+      const worker = appState.workers.find(w => w.id === timerState.workerId) || getSelectedWorker();
+      const task = appState.tasks.find(t => t.id === timerState.taskId) || getSelectedTask();
+      const workedMs = getTimerWorkedMs();
+      const overrideVal = Number(document.getElementById('override-minutes-input')?.value || 0);
+      const billableMins = overrideVal > 0 ? Math.round(overrideVal) : Math.max(1, Math.round(workedMs / 60000));
+      const amount = Number(((billableMins / 60) * worker.hourlyRate).toFixed(2));
+
+      logNewEntry({
+        workerId: worker.id,
+        workerName: worker.name,
+        taskId: task.id,
+        taskName: task.name,
+        type: 'hourly',
+        dateKey: formatDateKey(new Date(timerState.startTs)),
+        startTs: timerState.startTs,
+        endTs: Date.now(),
+        minutes: billableMins,
+        hourlyRate: worker.hourlyRate,
+        amount
+      });
+
+      resetStopwatch(false);
+    }
+
+    function updateManualPreview() {
+      const worker = getSelectedWorker();
+      const hrs = Math.max(0, Number(document.getElementById('manual-hours')?.value || 0));
+      const mins = Math.max(0, Number(document.getElementById('manual-minutes')?.value || 0));
+      const totalMins = Math.round(hrs * 60 + mins);
+      const pay = worker ? (totalMins / 60) * worker.hourlyRate : 0;
+      const preview = document.getElementById('manual-pay-preview');
+      if (preview) preview.textContent = `${formatMoney(pay)} (${totalMins} min)`;
+    }
+
+    function submitManualEntry() {
+      const worker = getSelectedWorker();
+      const task = getSelectedTask();
+      if (!worker || !task) return;
+      const dateKey = document.getElementById('manual-date')?.value || formatDateKey(new Date());
+      const hrs = Math.max(0, Number(document.getElementById('manual-hours')?.value || 0));
+      const mins = Math.max(0, Number(document.getElementById('manual-minutes')?.value || 0));
+      const totalMins = Math.round(hrs * 60 + mins);
+      if (totalMins <= 0) {
+        showToast('Please enter at least 1 minute.', 'warning');
+        return;
+      }
+      const amount = Number(((totalMins / 60) * worker.hourlyRate).toFixed(2));
+      logNewEntry({
+        workerId: worker.id,
+        workerName: worker.name,
+        taskId: task.id,
+        taskName: task.name,
+        type: 'hourly',
+        dateKey,
+        startTs: Date.now(),
+        endTs: Date.now(),
+        minutes: totalMins,
+        hourlyRate: worker.hourlyRate,
+        amount
+      });
+    }
+
+    function completeFlatRateTask() {
+      const worker = getSelectedWorker();
+      const task = getSelectedTask();
+      if (!worker || !task) return;
+      logNewEntry({
+        workerId: worker.id,
+        workerName: worker.name,
+        taskId: task.id,
+        taskName: task.name,
+        type: 'flat',
+        dateKey: formatDateKey(new Date()),
+        startTs: Date.now(),
+        endTs: Date.now(),
+        minutes: 0,
+        hourlyRate: 0,
+        amount: Number(task.flatAmount || 0)
+      });
+    }
+
+    function logNewEntry(base) {
+      const notesEl = document.getElementById('entry-notes');
+      const notifyEl = document.getElementById('notify-parents-toggle');
+      const notes = (notesEl ? notesEl.value : '').trim();
+      const shouldNotify = Boolean(notifyEl && notifyEl.checked);
+
+      const entry = Object.assign({
+        id: generateId('e'),
+        isSample: false,
+        notes,
+        photo: attachedPhotoDataUrl || '',
+        paid: false,
+        paidDate: ''
+      }, base);
+
+      appState.entries.unshift(entry);
+      saveState(false);
+      syncToRemoteState(shouldNotify ? entry : null);
+
+      if (notesEl) notesEl.value = '';
+      if (notifyEl) notifyEl.checked = false;
+      userManuallyToggledNotify = false;
+      clearAttachedPhoto();
+
+      refreshAllViews();
+      launchConfetti();
+      showToast(`Logged ${entry.taskName} (+${formatMoney(entry.amount)})!`, 'success');
+    }
+
+    function handleNotesInputAutoCheck(val) {
+      if (userManuallyToggledNotify) return;
+      const notifyEl = document.getElementById('notify-parents-toggle');
+      if (notifyEl) notifyEl.checked = val.trim().length > 0 || Boolean(attachedPhotoDataUrl);
+    }
+
+    function handlePhotoSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 640;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          attachedPhotoDataUrl = c.toDataURL('image/jpeg', 0.72);
+          const chip = document.getElementById('photo-preview-chip');
+          const thumb = document.getElementById('photo-preview-thumb');
+          if (thumb) thumb.src = attachedPhotoDataUrl;
+          if (chip) { chip.classList.remove('hidden'); chip.classList.add('flex'); }
+          if (!userManuallyToggledNotify) {
+            const notifyEl = document.getElementById('notify-parents-toggle');
+            if (notifyEl) notifyEl.checked = true;
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearAttachedPhoto() {
+      attachedPhotoDataUrl = '';
+      const input = document.getElementById('issue-photo-input');
+      const chip = document.getElementById('photo-preview-chip');
+      if (input) input.value = '';
+      if (chip) { chip.classList.add('hidden'); chip.classList.remove('flex'); }
+    }
+
+    // =========================================================
+    // VIEWS: HEADER, GOALS, UNPAID, HISTORY
+    // =========================================================
+    function refreshAllViews() {
+      const unpaidEntries = appState.entries.filter(e => !e.paid);
+      const totalUnpaid = unpaidEntries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const headerAmt = document.getElementById('header-unpaid-amount');
+      if (headerAmt) headerAmt.textContent = formatMoney(totalUnpaid);
+
+      updateGoalWidgets(totalUnpaid);
+      updateTrackParentEmailsBadge();
+      updateHeaderSyncButtonVisibility();
+
+      if (currentTab === 'unpaid') renderUnpaidTab();
+      if (currentTab === 'history') renderHistoryTab();
+      if (currentTab === 'parent') renderParentAdminPanel();
+    }
+
+    function updateGoalWidgets(totalUnpaid) {
+      const st = appState.style || {};
+      const goalName = st.goalName || 'Savings Goal';
+      const goalTarget = Math.max(1, Number(st.goalAmount) || 100);
+      const pct = Math.min(100, Math.round((totalUnpaid / goalTarget) * 100));
+
+      const labelEl = document.getElementById('goal-label-display');
+      const numsEl = document.getElementById('goal-numbers-display');
+      const fillEl = document.getElementById('goal-progress-fill');
+      const msgEl = document.getElementById('goal-status-msg');
+
+      if (labelEl) labelEl.textContent = goalName;
+      if (numsEl) numsEl.textContent = `${formatMoney(totalUnpaid)} / ${formatMoney(goalTarget)}`;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (msgEl) {
+        msgEl.textContent = pct >= 100
+          ? 'Goal reached! Amazing work!'
+          : `${formatMoney(Math.max(0, goalTarget - totalUnpaid))} left to reach your goal!`;
+      }
+    }
+
+    function renderUnpaidTab() {
+      const workerFilter = document.getElementById('unpaid-worker-filter')?.value || 'ALL';
+      const list = appState.entries.filter(e => !e.paid && (workerFilter === 'ALL' || e.workerId === workerFilter));
+
+      const totalDollars = list.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const totalMins = list.filter(e => e.type === 'hourly').reduce((s, e) => s + (Number(e.minutes) || 0), 0);
+      const flatCount = list.filter(e => e.type === 'flat').length;
+
+      const heroEl = document.getElementById('unpaid-hero-dollars');
+      const subEl = document.getElementById('unpaid-hero-sub');
+      if (heroEl) heroEl.textContent = formatMoney(totalDollars);
+      if (subEl) subEl.textContent = `${formatDurationHM(totalMins)} of hourly work + ${flatCount} flat task${flatCount === 1 ? '' : 's'}`;
+
+      const goalTarget = Math.max(1, Number((appState.style && appState.style.goalAmount) || 100));
+      const pct = Math.min(100, Math.round((totalDollars / goalTarget) * 100));
+      const gt = document.getElementById('unpaid-goal-title');
+      const gp = document.getElementById('unpaid-goal-pct');
+      const gb = document.getElementById('unpaid-goal-bar');
+      if (gt) gt.textContent = (appState.style && appState.style.goalName) || 'Savings Goal';
+      if (gp) gp.textContent = `${pct}%`;
+      if (gb) gb.style.width = `${pct}%`;
+
+      const container = document.getElementById('unpaid-days-container');
+      if (!container) return;
+      if (!list.length) {
+        container.innerHTML = `<div class="glass-card rounded-3xl p-6 text-center text-sm muted-text font-semibold">No unpaid chores right now!</div>`;
+        return;
+      }
+
+      const grouped = {};
+      list.forEach(e => {
+        const k = e.dateKey || 'Unknown';
+        if (!grouped[k]) grouped[k] = [];
+        grouped[k].push(e);
+      });
+
+      const sortedKeys = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+      container.innerHTML = sortedKeys.map(dateKey => {
+        const items = grouped[dateKey];
+        const dayTotal = items.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        const rowsHtml = items.map(e => {
+          const detail = e.type === 'flat' ? 'Flat Bounty' : `${e.minutes} min @ ${formatMoney(e.hourlyRate)}/hr`;
+          const noteBadge = (e.notes || e.photo)
+            ? `<button type="button" onclick="openPhotoModal('${escapeHtml(e.id)}')" class="text-[11px] font-bold accent-text underline">View Note/Photo</button>`
+            : '';
+          return `
+            <div class="flex items-center justify-between gap-2 py-2 border-t border-black/10 first:border-t-0">
+              <div class="min-w-0">
+                <div class="font-bold text-sm truncate">${escapeHtml(e.taskName)}</div>
+                <div class="text-xs muted-text">${escapeHtml(e.workerName)} • ${detail} ${noteBadge}</div>
+              </div>
+              <div class="font-extrabold text-sm accent-text shrink-0">${formatMoney(e.amount)}</div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="glass-card rounded-3xl p-4 space-y-2">
+            <div class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider muted-text">
+              <span>${escapeHtml(dateKey)}</span>
+              <span class="accent-text">${formatMoney(dayTotal)}</span>
+            </div>
+            <div>${rowsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setHistoryFilter(filter) {
+      historyFilter = filter;
+      document.querySelectorAll('.hfilter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-hfilter') === filter;
+        btn.classList.toggle('accent-bg', active);
+        btn.classList.toggle('styled-input', !active);
+      });
+      renderHistoryTab();
+    }
+
+    function renderHistoryTab() {
+      const workerFilter = document.getElementById('history-worker-filter')?.value || 'ALL';
+      const lifetimePaid = appState.entries
+        .filter(e => e.paid && (workerFilter === 'ALL' || e.workerId === workerFilter))
+        .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+      const lpEl = document.getElementById('history-lifetime-paid');
+      if (lpEl) lpEl.textContent = formatMoney(lifetimePaid);
+
+      const list = appState.entries.filter(e => {
+        if (workerFilter !== 'ALL' && e.workerId !== workerFilter) return false;
+        if (historyFilter === 'UNPAID' && e.paid) return false;
+        if (historyFilter === 'PAID' && !e.paid) return false;
+        if (historyFilter === 'ISSUES' && !e.notes && !e.photo) return false;
+        return true;
+      });
+
+      const container = document.getElementById('history-list-container');
+      if (!container) return;
+      if (!list.length) {
+        container.innerHTML = `<div class="glass-card rounded-3xl p-6 text-center text-sm muted-text font-semibold">No matching entries found.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(e => {
+        const badge = e.paid
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[10px] font-bold">PAID</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 text-[10px] font-bold">UNPAID</span>`;
+        const detail = e.type === 'flat' ? 'Flat Bounty' : `${e.minutes} min`;
+        const noteBtn = (e.notes || e.photo)
+          ? `<button type="button" onclick="openPhotoModal('${escapeHtml(e.id)}')" class="mt-1 inline-flex items-center gap-1 text-xs font-bold accent-text underline"><i class="ph-bold ph-note"></i> View Note / Photo</button>`
+          : '';
+        return `
+          <div class="glass-card rounded-3xl p-4 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-extrabold text-sm">${escapeHtml(e.taskName)}</span>
+                ${badge}
+              </div>
+              <div class="text-xs muted-text mt-0.5">${escapeHtml(e.dateKey)} • ${escapeHtml(e.workerName)} • ${detail}</div>
+              ${noteBtn}
+            </div>
+            <div class="font-extrabold text-base accent-text shrink-0">${formatMoney(e.amount)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openPhotoModal(entryId) {
+      const entry = appState.entries.find(e => e.id === entryId);
+      if (!entry) return;
+      const modal = document.getElementById('photo-modal');
+      const title = document.getElementById('photo-modal-title');
+      const img = document.getElementById('photo-modal-img');
+      const note = document.getElementById('photo-modal-note');
+      if (title) title.textContent = `${entry.taskName} (${entry.dateKey})`;
+      if (img) {
+        if (entry.photo) {
+          img.src = entry.photo;
+          img.classList.remove('hidden');
+        } else {
+          img.classList.add('hidden');
+        }
+      }
+      if (note) note.textContent = entry.notes || 'No text note attached.';
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closePhotoModal() {
+      const modal = document.getElementById('photo-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function exportCsvHistory() {
+      const headers = ['Date', 'Worker', 'Task', 'Type', 'Minutes', 'Amount', 'Status', 'Notes'];
+      const rows = appState.entries.map(e => [
+        e.dateKey,
+        e.workerName,
+        e.taskName,
+        e.type,
+        e.minutes,
+        Number(e.amount || 0).toFixed(2),
+        e.paid ? 'Paid' : 'Unpaid',
+        (e.notes || '').replace(/"/g, '""')
+      ]);
+      const csv = [headers, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chore-history-${formatDateKey(new Date())}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported!', 'success');
+    }
+
+    // =========================================================
+    // STYLE STUDIO & DYNAMIC PWA META
+    // =========================================================
+    function renderPresetThemesGrid() {
+      const grid = document.getElementById('preset-themes-grid');
+      if (!grid) return;
+      grid.innerHTML = Object.entries(PRESET_THEMES).map(([key, t]) => `
+        <button type="button" onclick="applyPresetTheme('${key}')" class="p-3 rounded-2xl styled-input text-left hover:scale-[1.01] transition space-y-1.5">
+          <div class="h-8 w-full rounded-xl border border-black/10" style="background: ${t.bg};"></div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-bold truncate">${escapeHtml(t.name)}</span>
+            <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${t.accent};"></span>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function applyStyleStudioToDOM() {
+      const st = appState.style || {};
+      const root = document.documentElement;
+      const isDark = st.cardMode === 'dark';
+
+      root.style.setProperty('--accent', st.accent || '#8b5cf6');
+      root.style.setProperty('--accent-soft', hexToRgba(st.accent || '#8b5cf6', 0.16));
+      root.style.setProperty('--card-rgb', isDark ? '15, 23, 42' : '255, 255, 255');
+      root.style.setProperty('--card-opacity', String((Number(st.cardOpacity ?? 82)) / 100));
+      root.style.setProperty('--card-blur', `${Number(st.cardBlur ?? 16)}px`);
+      root.style.setProperty('--text-main', isDark ? '#f8fafc' : '#1e1b4b');
+      root.style.setProperty('--text-muted', isDark ? '#94a3b8' : '#64748b');
+      root.style.setProperty('--border-tint', isDark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.65)');
+      root.style.setProperty('--font-active', st.font || "'Nunito', sans-serif");
+
+      const bgEl = document.getElementById('app-bg-layer');
+      if (bgEl) {
+        if (st.wallpaper) {
+          bgEl.style.background = `url("${st.wallpaper}") center / cover no-repeat fixed`;
+        } else {
+          bgEl.style.background = st.bg || PRESET_THEMES.lavender.bg;
+        }
+      }
+
+      const patEl = document.getElementById('app-pattern-layer');
+      if (patEl) {
+        patEl.className = st.pattern && st.pattern !== 'none' ? st.pattern : '';
+      }
+
+      const titleText = st.appTitle || "Emma's Chore Studio";
+      const emojiText = st.appEmoji || '✨';
+      document.title = titleText;
+      const hTitle = document.getElementById('header-title');
+      const hEmoji = document.getElementById('header-emoji');
+      if (hTitle) hTitle.textContent = titleText;
+      if (hEmoji) hEmoji.textContent = emojiText;
+
+      // Sync Studio Inputs
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('studio-app-title', titleText);
+      setVal('studio-app-emoji', emojiText);
+      setVal('studio-goal-name', st.goalName || 'Savings Goal');
+      setVal('studio-goal-amount', st.goalAmount || 100);
+      setVal('studio-accent-color', st.accent || '#8b5cf6');
+      setVal('studio-card-mode', st.cardMode || 'light');
+      setVal('studio-pattern', st.pattern || 'none');
+      setVal('studio-card-opacity', st.cardOpacity ?? 82);
+      setVal('studio-card-blur', st.cardBlur ?? 16);
+      setVal('icon-studio-style', st.iconStyle || 'gradient');
+      setVal('icon-studio-color', st.iconColor || st.accent || '#8b5cf6');
+
+      const opLabel = document.getElementById('opacity-val-label');
+      const blLabel = document.getElementById('blur-val-label');
+      if (opLabel) opLabel.textContent = `${Number(st.cardOpacity ?? 82)}%`;
+      if (blLabel) blLabel.textContent = `${Number(st.cardBlur ?? 16)}px`;
+
+      updateIconStudioLive(false);
+      updateStandalonePwaMeta();
+    }
+
+    function updateStandalonePwaMeta() {
+      try {
+        const st = appState.style || {};
+        const title = st.appTitle || "Emma's Chore Studio";
+        const emoji = st.appEmoji || '✨';
+        const accent = st.accent || '#8b5cf6';
+
+        const themeMeta = document.getElementById('meta-theme-color');
+        if (themeMeta) themeMeta.setAttribute('content', accent);
+
+        const c = document.createElement('canvas');
+        c.width = 192;
+        c.height = 192;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 192, 192);
+        grad.addColorStop(0, accent);
+        grad.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 192, 192);
+        ctx.font = '88px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(emoji, 96, 102);
+        const iconDataUrl = c.toDataURL('image/png');
+
+        const appleIcon = document.getElementById('dynamic-apple-icon');
+        if (appleIcon) appleIcon.setAttribute('href', iconDataUrl);
+
+        const manifestObj = {
+          name: title,
+          short_name: title.slice(0, 16),
+          start_url: window.location.href,
+          display: 'standalone',
+          background_color: '#f5f3ff',
+          theme_color: accent,
+          icons: [{ src: iconDataUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }]
+        };
+        const manifestLink = document.getElementById('dynamic-manifest-link');
+        if (manifestLink) {
+          manifestLink.setAttribute('href', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj)));
+        }
+      } catch (err) {}
+    }
+
+    function applyPresetTheme(key) {
+      const t = PRESET_THEMES[key];
+      if (!t) return;
+      appState.style.bg = t.bg;
+      appState.style.accent = t.accent;
+      appState.style.iconColor = t.accent;
+      appState.style.cardMode = t.cardMode;
+      appState.style.pattern = t.pattern;
+      appState.style.wallpaper = '';
+      applyStyleStudioToDOM();
+      saveState();
+      showToast(`Applied ${t.name} theme!`, 'success');
+    }
+
+    function updatePersonalizationLive() {
+      appState.style.appTitle = document.getElementById('studio-app-title')?.value || "Emma's Chore Studio";
+      appState.style.appEmoji = document.getElementById('studio-app-emoji')?.value || '✨';
+      appState.style.goalName = document.getElementById('studio-goal-name')?.value || 'Savings Goal';
+      appState.style.goalAmount = Math.max(1, Number(document.getElementById('studio-goal-amount')?.value || 100));
+      applyStyleStudioToDOM();
+      refreshAllViews();
+      saveState();
+    }
+
+    function updateCustomColorsLive() {
+      const c = document.getElementById('studio-accent-color')?.value || '#8b5cf6';
+      appState.style.accent = c;
+      appState.style.iconColor = c;
+      applyStyleStudioToDOM();
+      saveState();
+    }
+
+    function updateCardModeLive() {
+      appState.style.cardMode = document.getElementById('studio-card-mode')?.value || 'light';
+      applyStyleStudioToDOM();
+      saveState();
+    }
+
+    function updatePatternLive() {
+      appState.style.pattern = document.getElementById('studio-pattern')?.value || 'none';
+      applyStyleStudioToDOM();
+      saveState();
+    }
+
+    function updateGlassSlidersLive() {
+      appState.style.cardOpacity = Number(document.getElementById('studio-card-opacity')?.value || 82);
+      appState.style.cardBlur = Number(document.getElementById('studio-card-blur')?.value || 16);
+      applyStyleStudioToDOM();
+      saveState();
+    }
+
+    function setFontFamily(fontStr) {
+      appState.style.font = fontStr;
+      applyStyleStudioToDOM();
+      saveState();
+    }
+
+    function handleWallpaperUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        appState.style.wallpaper = e.target.result;
+        applyStyleStudioToDOM();
+        saveState();
+        showToast('Wallpaper updated!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleWallpaperUrl(url) {
+      appState.style.wallpaper = String(url || '').trim();
+      applyStyleStudioToDOM();
+      saveState();
+    }
+
+    function clearCustomWallpaper() {
+      appState.style.wallpaper = '';
+      const urlEl = document.getElementById('studio-wallpaper-url');
+      if (urlEl) urlEl.value = '';
+      applyStyleStudioToDOM();
+      saveState();
+      showToast('Wallpaper cleared.', 'info');
+    }
+
+    function resetDefaultStyle() {
+      appState.style = getDefaultState().style;
+      applyStyleStudioToDOM();
+      refreshAllViews();
+      saveState();
+      showToast('Style reset to default.', 'info');
+    }
+
+    function updateIconStudioLive(shouldSave = true) {
+      const canvas = document.getElementById('icon-studio-canvas');
+      if (!canvas) return;
+      const styleSel = document.getElementById('icon-studio-style')?.value || appState.style.iconStyle || 'gradient';
+      const colorVal = document.getElementById('icon-studio-color')?.value || appState.style.iconColor || appState.style.accent || '#8b5cf6';
+      const emoji = (appState.style && appState.style.appEmoji) || '✨';
+
+      appState.style.iconStyle = styleSel;
+      appState.style.iconColor = colorVal;
+
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, 192, 192);
+
+      if (styleSel === 'gradient') {
+        const g = ctx.createLinearGradient(0, 0, 192, 192);
+        g.addColorStop(0, colorVal);
+        g.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 192, 192);
+      } else if (styleSel === 'ring') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 192, 192);
+        ctx.strokeStyle = colorVal;
+        ctx.lineWidth = 18;
+        ctx.strokeRect(14, 14, 164, 164);
+      } else {
+        ctx.fillStyle = colorVal;
+        ctx.fillRect(0, 0, 192, 192);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.ellipse(96, 36, 90, 52, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.font = '86px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(emoji, 96, 102);
+
+      if (shouldSave) saveState();
+    }
+
+    function downloadCustomAppIconPng() {
+      updateIconStudioLive(false);
+      const canvas = document.getElementById('icon-studio-canvas');
+      if (!canvas) return;
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'chore-studio-icon.png';
+      a.click();
+      showToast('Icon downloaded!', 'success');
+    }
+
+    // =========================================================
+    // PARENT ADMIN & PIN GATE
+    // =========================================================
+    function updatePinDots() {
+      const dots = document.querySelectorAll('#pin-dots .pin-dot');
+      dots.forEach((d, idx) => {
+        d.classList.toggle('accent-bg', idx < enteredPin.length);
+        d.classList.toggle('bg-black/15', idx >= enteredPin.length);
+      });
+    }
+
+    function pressPinDigit(digit) {
+      if (enteredPin.length >= 4) return;
+      enteredPin += String(digit);
+      updatePinDots();
+      if (enteredPin.length === 4) {
+        const expected = String((appState.settings && appState.settings.parentPin) || '1234');
+        if (enteredPin === expected) {
+          parentUnlocked = true;
+          enteredPin = '';
+          updatePinDots();
+          renderParentAdminPanel();
+          showToast('Parent Admin unlocked!', 'success');
+        } else {
+          showToast('Incorrect PIN. Try again.', 'error');
+          setTimeout(() => {
+            enteredPin = '';
+            updatePinDots();
+          }, 300);
+        }
+      }
+    }
+
+    function clearPinInput() {
+      enteredPin = '';
+      updatePinDots();
+    }
+
+    function backspacePin() {
+      enteredPin = enteredPin.slice(0, -1);
+      updatePinDots();
+    }
+
+    function lockParentAdmin() {
+      parentUnlocked = false;
+      enteredPin = '';
+      updatePinDots();
+      renderParentAdminPanel();
+    }
+
+    function renderParentAdminPanel() {
+      const gate = document.getElementById('parent-pin-gate');
+      const content = document.getElementById('parent-admin-content');
+      if (gate) gate.classList.toggle('hidden', parentUnlocked);
+      if (content) content.classList.toggle('hidden', !parentUnlocked);
+      if (!parentUnlocked) return;
+
+      // Payout list
+      const unpaid = appState.entries.filter(e => !e.paid);
+      const payoutList = document.getElementById('admin-payout-list');
+      if (payoutList) {
+        if (!unpaid.length) {
+          payoutList.innerHTML = `<div class="text-xs muted-text py-2">All caught up — no unpaid entries!</div>`;
+        } else {
+          payoutList.innerHTML = unpaid.map(e => {
+            const checked = selectedPayoutIds.has(e.id) ? 'checked' : '';
+            return `
+              <label class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-black/5 cursor-pointer">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <input type="checkbox" ${checked} onchange="togglePayoutEntry('${escapeHtml(e.id)}', this.checked)" class="w-4 h-4 accent-emerald-600" />
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">${escapeHtml(e.taskName)} (${escapeHtml(e.workerName)})</div>
+                    <div class="text-[11px] muted-text">${escapeHtml(e.dateKey)} • ${e.type === 'flat' ? 'Flat' : `${e.minutes} min`}</div>
+                  </div>
+                </div>
+                <span class="text-xs font-extrabold accent-text shrink-0">${formatMoney(e.amount)}</span>
+              </label>
+            `;
+          }).join('');
+        }
+      }
+      updateMarkPaidButtonLabel();
+
+      // Tasks list
+      const tasksEl = document.getElementById('admin-tasks-list');
+      if (tasksEl) {
+        tasksEl.innerHTML = appState.tasks.map(t => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-black/5">
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">${escapeHtml(t.name)}</div>
+              <div class="text-[11px] muted-text">${t.type === 'flat' ? `Flat Bounty: ${formatMoney(t.flatAmount)}` : 'Hourly Rate'}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="startEditTask('${escapeHtml(t.id)}')" class="px-2.5 py-1 rounded-xl styled-input text-[11px] font-bold">Edit</button>
+              <button type="button" onclick="deleteTask('${escapeHtml(t.id)}')" class="px-2.5 py-1 rounded-xl styled-input text-[11px] font-bold text-rose-500">Delete</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Workers list
+      const workersEl = document.getElementById('admin-workers-list');
+      if (workersEl) {
+        workersEl.innerHTML = appState.workers.map(w => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-black/5">
+            <div class="text-xs font-bold">${escapeHtml(w.name)} • <span class="accent-text">${formatMoney(w.hourlyRate)}/hr</span></div>
+            <button type="button" onclick="deleteWorker('${escapeHtml(w.id)}')" class="px-2.5 py-1 rounded-xl styled-input text-[11px] font-bold text-rose-500">Remove</button>
+          </div>
+        `).join('');
+      }
+
+      // Settings fields
+      const emailEl = document.getElementById('admin-parent-emails');
+      const urlEl = document.getElementById('admin-webapp-url');
+      const maxEl = document.getElementById('admin-max-hours');
+      if (emailEl) emailEl.value = appState.settings.parentEmails || '';
+      if (urlEl) urlEl.value = appState.settings.webAppUrl || '';
+      if (maxEl) maxEl.value = appState.settings.maxTimerHours || 3;
+    }
+
+    function togglePayoutEntry(id, isChecked) {
+      if (isChecked) selectedPayoutIds.add(id);
+      else selectedPayoutIds.delete(id);
+      updateMarkPaidButtonLabel();
+    }
+
+    function toggleSelectAllUnpaidDays() {
+      const unpaid = appState.entries.filter(e => !e.paid);
+      if (selectedPayoutIds.size === unpaid.length) selectedPayoutIds.clear();
+      else unpaid.forEach(e => selectedPayoutIds.add(e.id));
+      renderParentAdminPanel();
+    }
+
+    function updateMarkPaidButtonLabel() {
+      const btn = document.getElementById('btn-mark-paid');
+      if (!btn) return;
+      const sum = appState.entries
+        .filter(e => !e.paid && selectedPayoutIds.has(e.id))
+        .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      btn.textContent = `Mark Paid (${formatMoney(sum)})`;
+    }
+
+    function markSelectedEntriesPaid() {
+      if (!selectedPayoutIds.size) {
+        showToast('Select at least one unpaid entry first.', 'warning');
+        return;
+      }
+      const today = formatDateKey(new Date());
+      let paidCount = 0;
+      appState.entries.forEach(e => {
+        if (!e.paid && selectedPayoutIds.has(e.id)) {
+          e.paid = true;
+          e.paidDate = today;
+          paidCount++;
+        }
+      });
+      selectedPayoutIds.clear();
+      saveState();
+      refreshAllViews();
+      launchConfetti();
+      showToast(`Marked ${paidCount} chore${paidCount === 1 ? '' : 's'} as Paid!`, 'success');
+    }
+
+    function toggleNewTaskFlatInput() {
+      const type = document.getElementById('admin-task-type')?.value;
+      const flatInput = document.getElementById('admin-task-flat');
+      if (flatInput) flatInput.classList.toggle('hidden', type !== 'flat');
+    }
+
+    function addOrSaveTask() {
+      const name = (document.getElementById('admin-task-name')?.value || '').trim();
+      const type = document.getElementById('admin-task-type')?.value || 'hourly';
+      const flatAmount = Math.max(0, Number(document.getElementById('admin-task-flat')?.value || 0));
+      if (!name) {
+        showToast('Enter a chore name.', 'warning');
+        return;
+      }
+      if (editingTaskId) {
+        const t = appState.tasks.find(x => x.id === editingTaskId);
+        if (t) {
+          t.name = name;
+          t.type = type;
+          t.flatAmount = type === 'flat' ? flatAmount : 0;
+        }
+        cancelEditTask();
+        showToast('Chore updated!', 'success');
+      } else {
+        appState.tasks.push({ id: generateId('t'), name, type, flatAmount: type === 'flat' ? flatAmount : 0 });
+        document.getElementById('admin-task-name').value = '';
+        document.getElementById('admin-task-flat').value = '';
+        showToast('Chore added!', 'success');
+      }
+      saveState();
+      populateSelectors();
+      renderParentAdminPanel();
+    }
+
+    function startEditTask(id) {
+      const t = appState.tasks.find(x => x.id === id);
+      if (!t) return;
+      editingTaskId = id;
+      document.getElementById('admin-task-name').value = t.name;
+      document.getElementById('admin-task-type').value = t.type;
+      document.getElementById('admin-task-flat').value = t.flatAmount || '';
+      toggleNewTaskFlatInput();
+      document.getElementById('btn-save-task').textContent = 'Save Chore';
+      document.getElementById('btn-cancel-edit-task').classList.remove('hidden');
+    }
+
+    function cancelEditTask() {
+      editingTaskId = null;
+      document.getElementById('admin-task-name').value = '';
+      document.getElementById('admin-task-type').value = 'hourly';
+      document.getElementById('admin-task-flat').value = '';
+      toggleNewTaskFlatInput();
+      document.getElementById('btn-save-task').textContent = 'Add Chore';
+      document.getElementById('btn-cancel-edit-task').classList.add('hidden');
+    }
+
+    function deleteTask(id) {
+      if (appState.tasks.length <= 1) {
+        showToast('Keep at least one chore.', 'warning');
+        return;
+      }
+      appState.tasks = appState.tasks.filter(t => t.id !== id);
+      saveState();
+      populateSelectors();
+      renderParentAdminPanel();
+      showToast('Chore deleted.', 'info');
+    }
+
+    function addNewWorker() {
+      const name = (document.getElementById('admin-worker-name')?.value || '').trim();
+      const rate = Math.max(1, Number(document.getElementById('admin-worker-rate')?.value || 15));
+      if (!name) {
+        showToast('Enter a worker name.', 'warning');
+        return;
+      }
+      appState.workers.push({ id: generateId('w'), name, hourlyRate: rate });
+      document.getElementById('admin-worker-name').value = '';
+      saveState();
+      populateSelectors();
+      renderParentAdminPanel();
+      showToast(`Added ${name}!`, 'success');
+    }
+
+    function deleteWorker(id) {
+      if (appState.workers.length <= 1) {
+        showToast('Keep at least one worker.', 'warning');
+        return;
+      }
+      appState.workers = appState.workers.filter(w => w.id !== id);
+      saveState();
+      populateSelectors();
+      renderParentAdminPanel();
+      showToast('Worker removed.', 'info');
+    }
+
+    function saveAdminSettings() {
+      appState.settings.parentEmails = (document.getElementById('admin-parent-emails')?.value || '').trim();
+      appState.settings.webAppUrl = (document.getElementById('admin-webapp-url')?.value || '').trim();
+      appState.settings.maxTimerHours = Math.max(1, Number(document.getElementById('admin-max-hours')?.value || 3));
+      saveState(true);
+      refreshAllViews();
+      showToast('Settings saved & synced!', 'success');
+    }
+
+    function changeParentPin() {
+      const newPin = (document.getElementById('admin-new-pin')?.value || '').trim();
+      if (!/^\d{4}$/.test(newPin)) {
+        showToast('PIN must be exactly 4 digits.', 'warning');
+        return;
+      }
+      appState.settings.parentPin = newPin;
+      document.getElementById('admin-new-pin').value = '';
+      saveState();
+      showToast('Parent PIN updated!', 'success');
+    }
+
+    function clearSampleEntries() {
+      const before = appState.entries.length;
+      appState.entries = appState.entries.filter(e => !e.isSample);
+      const removed = before - appState.entries.length;
+      saveState();
+      refreshAllViews();
+      showToast(removed ? `Cleared ${removed} demo entr${removed === 1 ? 'y' : 'ies'}.` : 'No demo entries found.', 'info');
+    }
+
+    // =========================================================
+    // GOOGLE APPS SCRIPT MODAL (Code.gs)
+    // =========================================================
+    function getGasBackendScript() {
+      return `// Paste into Google Sheets -> Extensions -> Apps Script -> Code.gs
+const SHEET_STATE_NAME = 'AppState';
+const SHEET_LOG_NAME = 'ChoreLog';
+const FALLBACK_NOTIFY_EMAILS = ''; // Optional: add private parent emails here
+
+function doGet(e) {
+  if (e && e.parameter && e.parameter.action === 'getState') {
+    const res = getChoreStudioState();
+    return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+  }
+  return HtmlService.createHtmlOutputFromFile('index')
+    .setTitle("Chore Studio")
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function doPost(e) {
+  try {
+    const body = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
+    const res = saveChoreStudioState(body);
+    return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: err.message })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getChoreStudioState() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_STATE_NAME);
+  if (!sh) return { ok: true, state: null };
+  const raw = sh.getRange('A1').getValue();
+  if (!raw) return { ok: true, state: null };
+  return { ok: true, state: JSON.parse(raw) };
+}
+
+function saveChoreStudioState(jsonStr) {
+  const payload = JSON.parse(jsonStr || '{}');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SHEET_STATE_NAME) || ss.insertSheet(SHEET_STATE_NAME);
+  if (payload.state) {
+    sh.getRange('A1').setValue(JSON.stringify(payload.state));
+    syncEntriesToLogSheet_(ss, payload.state.entries || []);
+  }
+  if (payload.notifyEntry) {
+    const recipients = (payload.state && payload.state.settings && payload.state.settings.parentEmails) || FALLBACK_NOTIFY_EMAILS;
+    if (recipients) {
+      const en = payload.notifyEntry;
+      MailApp.sendEmail({
+        to: recipients,
+        subject: 'Chore Logged: ' + en.taskName + ' ($' + Number(en.amount || 0).toFixed(2) + ')',
+        body: 'Worker: ' + en.workerName + '\\nTask: ' + en.taskName + '\\nDate: ' + en.dateKey + '\\nAmount: $' + Number(en.amount || 0).toFixed(2) + '\\nNotes: ' + (en.notes || 'None')
+      });
+    }
+  }
+  return { ok: true };
+}
+
+function syncEntriesToLogSheet_(ss, entries) {
+  let log = ss.getSheetByName(SHEET_LOG_NAME) || ss.insertSheet(SHEET_LOG_NAME);
+  log.clearContents();
+  const rows = [['Date', 'Worker', 'Task', 'Type', 'Minutes', 'Amount', 'Status', 'Notes']];
+  entries.forEach(function(e) {
+    rows.push([e.dateKey || '', e.workerName || '', e.taskName || '', e.type || '', e.minutes || 0, Number(e.amount || 0), e.paid ? 'Paid' : 'Unpaid', e.notes || '']);
+  });
+  log.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+}`;
+    }
+
+    function toggleGasModal(show) {
+      const modal = document.getElementById('gas-modal');
+      const codeEl = document.getElementById('gas-code-block');
+      if (show && codeEl) codeEl.textContent = getGasBackendScript();
+      if (modal) modal.classList.toggle('hidden', !show);
+    }
+
+    function copyGasBackendCode() {
+      const ta = document.createElement('textarea');
+      ta.value = getGasBackendScript();
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Code.gs copied to clipboard!', 'success');
+    }
+
+    // =========================================================
+    // CLOCK, MOBILE KEYBOARD & INITIALIZATION
+    // =========================================================
+    function tickEverySecond() {
+      const clockEl = document.getElementById('live-clock-header');
+      if (clockEl) {
+        const now = new Date();
+        clockEl.textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) +
+          ' • ' + now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      }
+      if (timerState) updateStopwatchDisplay();
+    }
+
+    function setupMobileKeyboardHandling() {
+      document.addEventListener('focusin', e => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
+          document.body.classList.add('keyboard-active');
+        }
+      });
+      document.addEventListener('focusout', () => {
+        setTimeout(() => {
+          const active = document.activeElement;
+          if (!active || !['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+            document.body.classList.remove('keyboard-active');
+          }
+        }, 120);
+      });
+    }
+
+    function dismissActiveKeyboard() {
+      if (document.activeElement && document.activeElement.blur) {
+        document.activeElement.blur();
+      }
+      document.body.classList.remove('keyboard-active');
+    }
+
+    function initApp() {
+      appState = loadLocalState();
+      timerState = loadTimerState();
+
+      const manualDateEl = document.getElementById('manual-date');
+      if (manualDateEl) manualDateEl.value = formatDateKey(new Date());
+
+      renderPresetThemesGrid();
+      applyStyleStudioToDOM();
+      populateSelectors();
+      updateStopwatchDisplay();
+      refreshAllViews();
+      setupMobileKeyboardHandling();
+
+      tickEverySecond();
+      if (tickInterval) clearInterval(tickInterval);
+      tickInterval = setInterval(tickEverySecond, 1000);
+
+      syncFromRemoteState(true);
+    }
+
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>
