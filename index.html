@@ -10,6 +10,7 @@
   <meta id="meta-theme-color" name="theme-color" content="#8b5cf6" />
   <link rel="manifest" href="./manifest.json" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="./icon.png" />
+  <link rel="icon" type="image/png" href="./icon.png" />
   <title>Chore Studio</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -522,11 +523,14 @@
         </div>
       </div>
 
-      <!-- Home Screen Icon Studio -->
+      <!-- Home Screen Icon Studio (Upgraded to 512x512 for Full PWA Standalone Support) -->
       <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3">
-        <h3 class="font-bold text-sm">Home Screen App Icon</h3>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-bold text-sm">Home Screen App Icon</h3>
+          <span class="text-[11px] font-bold accent-text">512×512 HD PNG</span>
+        </div>
         <div class="flex flex-col sm:flex-row items-center gap-4">
-          <canvas id="icon-studio-canvas" width="192" height="192" class="w-24 h-24 rounded-3xl shadow-md shrink-0"></canvas>
+          <canvas id="icon-studio-canvas" width="512" height="512" class="w-24 h-24 rounded-3xl shadow-md shrink-0"></canvas>
           <div class="flex-1 w-full space-y-2.5">
             <div class="grid grid-cols-2 gap-2">
               <select id="icon-studio-style" onchange="updateIconStudioLive()" class="rounded-xl px-3 py-2 text-xs font-bold styled-input">
@@ -537,7 +541,7 @@
               <input id="icon-studio-color" type="color" value="#8b5cf6" oninput="updateIconStudioLive()" class="w-full h-9 rounded-xl p-0.5 styled-input cursor-pointer" />
             </div>
             <button type="button" onclick="downloadCustomAppIconPng()" class="w-full py-2.5 rounded-2xl accent-bg text-xs font-bold flex items-center justify-center gap-1.5">
-              <i class="ph-bold ph-download-simple"></i> Download Icon PNG
+              <i class="ph-bold ph-download-simple"></i> Download 512×512 icon.png
             </button>
           </div>
         </div>
@@ -1906,30 +1910,9 @@
     function updateStandalonePwaMeta() {
       try {
         const st = appState.style || {};
-        const title = st.appTitle || "Chore Studio";
-        const emoji = st.appEmoji || '✨';
         const accent = st.accent || '#8b5cf6';
-
         const themeMeta = document.getElementById('meta-theme-color');
         if (themeMeta) themeMeta.setAttribute('content', accent);
-
-        const c = document.createElement('canvas');
-        c.width = 192;
-        c.height = 192;
-        const ctx = c.getContext('2d');
-        const grad = ctx.createLinearGradient(0, 0, 192, 192);
-        grad.addColorStop(0, accent);
-        grad.addColorStop(1, '#1e1b4b');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 192, 192);
-        ctx.font = '88px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(emoji, 96, 102);
-        const iconDataUrl = c.toDataURL('image/png');
-
-        const appleIcon = document.getElementById('dynamic-apple-icon');
-        if (appleIcon) appleIcon.setAttribute('href', iconDataUrl);
       } catch (err) {}
     }
 
@@ -2026,9 +2009,14 @@
       showToast('Style reset to default.', 'info');
     }
 
+    // Renders a genuine 512x512 HD icon so Android Chrome unlocks full standalone mode
     function updateIconStudioLive(shouldSave = true) {
       const canvas = document.getElementById('icon-studio-canvas');
       if (!canvas) return;
+      const size = 512;
+      canvas.width = size;
+      canvas.height = size;
+
       const styleSel = document.getElementById('icon-studio-style')?.value || appState.style.iconStyle || 'gradient';
       const colorVal = document.getElementById('icon-studio-color')?.value || appState.style.iconColor || appState.style.accent || '#8b5cf6';
       const emoji = (appState.style && appState.style.appEmoji) || '✨';
@@ -2037,33 +2025,33 @@
       appState.style.iconColor = colorVal;
 
       const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, 192, 192);
+      ctx.clearRect(0, 0, size, size);
 
       if (styleSel === 'gradient') {
-        const g = ctx.createLinearGradient(0, 0, 192, 192);
+        const g = ctx.createLinearGradient(0, 0, size, size);
         g.addColorStop(0, colorVal);
         g.addColorStop(1, '#1e1b4b');
         ctx.fillStyle = g;
-        ctx.fillRect(0, 0, 192, 192);
+        ctx.fillRect(0, 0, size, size);
       } else if (styleSel === 'ring') {
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, 192, 192);
+        ctx.fillRect(0, 0, size, size);
         ctx.strokeStyle = colorVal;
-        ctx.lineWidth = 18;
-        ctx.strokeRect(14, 14, 164, 164);
+        ctx.lineWidth = 48;
+        ctx.strokeRect(36, 36, size - 72, size - 72);
       } else {
         ctx.fillStyle = colorVal;
-        ctx.fillRect(0, 0, 192, 192);
+        ctx.fillRect(0, 0, size, size);
         ctx.fillStyle = 'rgba(255,255,255,0.22)';
         ctx.beginPath();
-        ctx.ellipse(96, 36, 90, 52, 0, 0, Math.PI * 2);
+        ctx.ellipse(size / 2, 96, 240, 138, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      ctx.font = '86px sans-serif';
+      ctx.font = '230px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(emoji, 96, 102);
+      ctx.fillText(emoji, size / 2, Math.round(size * 0.53));
 
       if (shouldSave) saveState();
     }
@@ -2074,9 +2062,9 @@
       if (!canvas) return;
       const a = document.createElement('a');
       a.href = canvas.toDataURL('image/png');
-      a.download = 'chore-studio-icon.png';
+      a.download = 'icon.png';
       a.click();
-      showToast('Icon downloaded!', 'success');
+      showToast('Downloaded 512×512 icon.png!', 'success');
     }
 
     // =========================================================
@@ -2459,7 +2447,7 @@ function syncEntriesToLogSheet_(ss, entries) {
     }
 
     // =========================================================
-    // CLOCK, MOBILE KEYBOARD & INITIALIZATION
+    // CLOCK, MOBILE KEYBOARD, PWA SERVICE WORKER & INIT
     // =========================================================
     function tickEverySecond() {
       const clockEl = document.getElementById('live-clock-header');
@@ -2494,6 +2482,12 @@ function syncEntriesToLogSheet_(ss, entries) {
       document.body.classList.remove('keyboard-active');
     }
 
+    function registerPwaServiceWorker() {
+      if ('serviceWorker' in navigator && !isEmbeddedAppsScript) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    }
+
     function initApp() {
       appState = loadLocalState();
       timerState = loadTimerState();
@@ -2507,6 +2501,7 @@ function syncEntriesToLogSheet_(ss, entries) {
       updateStopwatchDisplay();
       refreshAllViews();
       setupMobileKeyboardHandling();
+      registerPwaServiceWorker();
 
       tickEverySecond();
       if (tickInterval) clearInterval(tickInterval);
